@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FS SMT · Controle Diário de Produção</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .tabular-nums{font-variant-numeric:tabular-nums}
+    .chart-bar{transition:opacity .15s ease;cursor:pointer}
+    .chart-bar:hover{opacity:.82}
+    @keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes toastOut{to{opacity:0;transform:translateX(16px)}}
+    @keyframes toastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+    .toast-enter{animation:toastIn .2s cubic-bezier(.16,1,.3,1)}
+    .toast-bar{animation:toastBar 4s linear forwards;transform-origin:left}
+    .toast-paused .toast-bar{animation-play-state:paused}
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-emerald-700 text-white font-black text-sm tracking-tight flex items-center justify-center shrink-0 shadow-sm">FS</div>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="font-semibold text-slate-900 text-sm sm:text-base truncate">Controle Diário de Produção</span>
+          <span class="hidden md:inline-block text-slate-300">/</span>
+          <span class="hidden md:inline-block text-xs font-medium text-slate-500">Planta SMT · Forecast</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <div id="syncBadge" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="syncText" class="hidden sm:inline">Conectando...</span>
+        </div>
+
+        <div class="hidden sm:flex items-center bg-slate-100/80 border border-slate-200 rounded-lg px-2.5 py-1 gap-1.5">
+          <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <input id="day" type="date" class="bg-transparent border-0 text-xs font-medium text-slate-800 focus:outline-none py-0.5">
+        </div>
+
+        <button id="today" type="button" class="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition">Hoje</button>
+
+        <button type="button" data-goto="register" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Nova redução</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="border-t border-slate-100 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <nav class="flex items-center gap-1 overflow-x-auto -mb-px" id="mainNav">
+          <button type="button" data-tab="dashboard" class="tab-btn inline-flex items-center gap-2 px-3 py-3 text-sm font-medium border-b-2 border-emerald-700 text-emerald-700 whitespace-nowrap transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            Resumo diário
+            <span id="tabCountDay" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700">0</span>
+          </button>
+          <button type="button" data-tab="register" class="tab-btn inline-flex items-center gap-2 px-3 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 whitespace-nowrap transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            Registrar redução
+          </button>
+          <button type="button" data-tab="results" class="tab-btn inline-flex items-center gap-2 px-3 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 whitespace-nowrap transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            Produção x plano
+          </button>
+          <button type="button" data-tab="history" class="tab-btn inline-flex items-center gap-2 px-3 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 whitespace-nowrap transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Histórico / Pareto
+            <span id="tabCountHist" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600">0</span>
+          </button>
+          <button type="button" data-tab="settings" class="tab-btn inline-flex items-center gap-2 px-3 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 whitespace-nowrap transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            Referências &amp; Firebase
+          </button>
+        </nav>
+
+        <!-- Mobile Date Picker -->
+        <div class="flex sm:hidden items-center gap-1.5 py-2 shrink-0">
+          <input id="dayMobile" type="date" class="bg-slate-100 border border-slate-200 rounded-md px-2 py-1 text-xs font-medium text-slate-800">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Page Title Strip -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div>
+        <h1 id="pageTitle" class="text-xl font-semibold tracking-tight text-slate-900">Visão geral da operação</h1>
+        <p id="pageSub" class="text-sm text-slate-500 mt-0.5">Aderência ao Forecast, ocorrências registradas e tendência semanal</p>
+      </div>
+      <div class="text-xs text-slate-400 font-medium" id="selectedDateLabel"></div>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="dashboard" class="space-y-6">
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Ocorrências no dia</span>
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <span id="mCount" class="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">0</span>
+            <span id="mCountDelta" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">vs dia ant.</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-500">Reduções apontadas na data</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Duração somada</span>
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <span id="mDuration" class="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">0h00</span>
+            <span id="mDurationDelta" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">vs dia ant.</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-500">Pode incluir eventos simultâneos</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Com impacto informado</span>
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <span id="mLoss" class="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">0</span>
+            <span class="text-xs font-medium text-slate-500">quantificados</span>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-500">Eventos com estimativa de perda</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Indicadores preenchidos</span>
+            <span id="mFilledBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20">0%</span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <span id="mFilled" class="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">0/7</span>
+            <span id="mAvgAdh" class="text-xs font-medium text-slate-500">Aguardando</span>
+          </div>
+          <div class="mt-2.5 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+            <div id="mFilledBar" class="bg-emerald-600 h-1.5 rounded-full transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Aderência ao Forecast por Indicador</h2>
+              <p class="text-xs text-slate-500">Linha tracejada indica 100% da meta oficial do dia</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span> Na meta
+              <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 ml-1.5"></span> Abaixo
+            </span>
+          </div>
+          <div id="adherenceChart" class="w-full overflow-hidden"></div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200/90 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Distribuição por Causa</h2>
+              <p class="text-xs text-slate-500" id="donutSub">Ocorrências da data</p>
+            </div>
+          </div>
+          <div id="donutChart" class="flex-1 flex items-center"></div>
+        </div>
+      </div>
+
+      <!-- Secondary Row: 7-Day Trend + Quick Insights -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-white rounded-xl border border-slate-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Tendência dos Últimos 7 Dias</h2>
+              <p class="text-xs text-slate-500">Clique em uma coluna para abrir a data correspondente</p>
+            </div>
+          </div>
+          <div id="trendChart" class="w-full overflow-hidden"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-xl border border-slate-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Leitura Rápida &amp; Causas do Dia</h2>
+              <p class="text-xs text-slate-500">Frequência das ocorrências por categoria</p>
+            </div>
+          </div>
+          <div id="insights" class="mb-4"></div>
+          <div id="bars"></div>
+        </div>
+      </div>
+
+      <!-- Forecast Table -->
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Produção x Forecast diário</h2>
+            <p class="text-xs text-slate-500">Desvio é a diferença entre realizado e meta cadastrada</p>
+          </div>
+          <button type="button" data-goto="results" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition">Editar apontamento</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <tr>
+                <th class="px-5 py-3">Indicador</th>
+                <th class="px-5 py-3 text-right">Meta diária</th>
+                <th class="px-5 py-3 text-right">Realizado</th>
+                <th class="px-5 py-3 text-right">Desvio</th>
+                <th class="px-5 py-3 text-right">Aderência</th>
+              </tr>
+            </thead>
+            <tbody id="summaryRows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Daily Events Table -->
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Eventos da data</h2>
+            <p class="text-xs text-slate-500">Lista cronológica das reduções apontadas</p>
+          </div>
+          <button type="button" data-goto="register" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition">+ Registrar redução</button>
+        </div>
+        <div id="dailyEvents"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: REGISTER -->
+    <section id="register" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-6">
+        <div class="mb-5">
+          <h2 class="text-base font-semibold text-slate-900">Nova ocorrência de redução</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Preenchimento pelo líder de turno. Registre cada evento separadamente, inclusive se houver mais de uma causa no dia.</p>
+        </div>
+
+        <form id="eventForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label for="eDate" class="block text-xs font-medium text-slate-700 mb-1.5">Data da ocorrência *</label>
+              <input type="date" id="eDate" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+            </div>
+            <div>
+              <label for="eShift" class="block text-xs font-medium text-slate-700 mb-1.5">Turno *</label>
+              <select id="eShift" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+                <option value="">Selecione</option><option>Turno 1</option><option>Turno 2</option>
+              </select>
+            </div>
+            <div>
+              <label for="eCause" class="block text-xs font-medium text-slate-700 mb-1.5">Causa principal *</label>
+              <select id="eCause" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+                <option value="">Selecione</option><option>Elétrica</option><option>Mecânica</option><option>Operacional</option><option>Falta de vapor</option>
+              </select>
+            </div>
+            <div>
+              <label for="eStart" class="block text-xs font-medium text-slate-700 mb-1.5">Início *</label>
+              <input id="eStart" type="time" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+            </div>
+            <div>
+              <label for="eEnd" class="block text-xs font-medium text-slate-700 mb-1.5">Término *</label>
+              <input id="eEnd" type="time" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+            </div>
+            <div>
+              <label for="eNext" class="block text-xs font-medium text-slate-700 mb-1.5">Término no dia seguinte?</label>
+              <select id="eNext" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+                <option value="no">Não</option><option value="yes">Sim</option>
+              </select>
+            </div>
+            <div>
+              <label for="eProduct" class="block text-xs font-medium text-slate-700 mb-1.5">Indicador afetado *</label>
+              <select id="eProduct" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"></select>
+            </div>
+            <div>
+              <label for="eImpact" class="block text-xs font-medium text-slate-700 mb-1.5">Impacto estimado (opcional)</label>
+              <input id="eImpact" type="number" step="any" min="0" placeholder="Ex.: 120" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+            </div>
+            <div>
+              <label for="eOwner" class="block text-xs font-medium text-slate-700 mb-1.5">Responsável pelo registro (opcional)</label>
+              <input id="eOwner" maxlength="100" placeholder="Nome do líder" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label for="eNote" class="block text-xs font-medium text-slate-700 mb-1.5">Descrição / observações *</label>
+              <textarea id="eNote" rows="3" required placeholder="O que aconteceu? Equipamento ou área afetada, circunstâncias, ações tomadas, justificativa para impacto..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"></textarea>
+            </div>
+          </div>
+
+          <div id="eventDuration" class="flex items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-800">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="eventDurationText">Informe os horários para calcular a duração.</span>
+          </div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-2">
+            <button type="reset" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">Limpar</button>
+            <button type="submit" id="submitEventBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm transition disabled:opacity-50">Salvar ocorrência</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100">
+          <h2 class="text-sm font-semibold text-slate-900">Últimas ocorrências cadastradas</h2>
+        </div>
+        <div id="recentEvents"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRODUCTION RESULTS -->
+    <section id="results" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100">
+          <h2 class="text-base font-semibold text-slate-900">Apontamento da produção diária</h2>
+          <p class="text-xs text-slate-500 mt-1">Defina a meta real do dia e informe o realizado. As sete metas para dias sem intervenções aparecem preenchidas como referência.</p>
+          <div class="mt-3 rounded-lg bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-slate-600">
+            <strong class="text-slate-800">Base informada:</strong> Moagem 7.784 t · Etanol Anidro Total 3.343 m³ · Óleo 155,7 t · WDG 1.507 t · Ouro 625 t · Essencial 775 t · Peletizado 17,5 t.
+          </div>
+          <div id="entriesRemoteNotice" class="hidden mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-800">
+            <span>Há dados atualizados no Firebase para esta data. Suas edições locais foram preservadas.</span>
+            <button type="button" id="refreshEntriesBtn" class="px-2.5 py-1 rounded-md bg-white border border-emerald-300 font-medium text-emerald-800 hover:bg-emerald-100/50 transition">Descartar e recarregar</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <tr>
+                <th class="px-5 py-3">Indicador</th>
+                <th class="px-5 py-3 text-right">Base diária</th>
+                <th class="px-5 py-3 text-right">Meta oficial do dia</th>
+                <th class="px-5 py-3 text-right">Realizado do dia</th>
+                <th class="px-5 py-3 text-right">Aderência</th>
+              </tr>
+            </thead>
+            <tbody id="entryRows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+          <button type="button" id="applyReference" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">Preencher metas vazias com a base</button>
+          <button type="button" id="saveResults" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm transition disabled:opacity-50">Salvar produção do dia</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORY / PARETO -->
+    <section id="history" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-5">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 class="text-sm font-semibold text-slate-900">Filtros e exportação</h2>
+          <span id="totalHistory" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">0 ocorrência(s)</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="filterFrom" class="block text-xs font-medium text-slate-700 mb-1.5">Data inicial</label>
+            <input id="filterFrom" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+          </div>
+          <div>
+            <label for="filterTo" class="block text-xs font-medium text-slate-700 mb-1.5">Data final</label>
+            <input id="filterTo" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+          </div>
+          <div>
+            <label for="filterCause" class="block text-xs font-medium text-slate-700 mb-1.5">Causa</label>
+            <select id="filterCause" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none">
+              <option value="">Todas</option><option>Elétrica</option><option>Mecânica</option><option>Operacional</option><option>Falta de vapor</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+          <button type="button" id="exportCsv" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar ocorrências CSV
+          </button>
+          <button type="button" id="clearFilters" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">Limpar filtros</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-5">
+          <h2 class="text-sm font-semibold text-slate-900 mb-4">Pareto por quantidade de ocorrências</h2>
+          <div id="paretoCount"></div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-5">
+          <h2 class="text-sm font-semibold text-slate-900 mb-4">Pareto por duração somada</h2>
+          <div id="paretoTime"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100">
+          <h2 class="text-sm font-semibold text-slate-900">Banco de eventos (Firebase)</h2>
+        </div>
+        <div id="historyEvents"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: REFERENCES & FIREBASE -->
+    <section id="settings" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100">
+          <h2 class="text-sm font-semibold text-slate-900">Metas diárias de produção (Referência FCT)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">As sete metas abaixo são as referências utilizadas no formulário para dias sem intervenções.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <tr><th class="px-6 py-3">Indicador</th><th class="px-6 py-3 text-right">Base diária informada</th></tr>
+            </thead>
+            <tbody id="referenceRows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="px-6 py-3.5 bg-amber-50/60 border-t border-amber-100 text-xs text-amber-900">
+          <strong>Critério:</strong> nenhuma meta é calculada a partir do percentual FCT do mês. WDG foi associado provisoriamente à linha “DDG FS úmido” para facilitar o apontamento.
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+       
+
+       
+         
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
+    FS SMT · Controle Diário de Produção · Sincronização Firebase Realtime Database
+  </footer>
+
+  <!-- Chart Tooltip -->
+  <div id="chartTooltip" class="hidden fixed z-50 pointer-events-none bg-slate-900 text-white text-xs rounded-lg px-3 py-2 shadow-lg ring-1 ring-white/10 -translate-x-1/2 -translate-y-[110%]"></div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" aria-live="polite" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- Confirm Modal -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 shadow-xl">
+      <div class="flex items-start gap-3">
+        <div id="modalIcon" class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"></div>
+        <div class="min-w-0">
+          <h3 id="modalTitle" class="text-sm font-semibold text-slate-900">Confirmar ação</h3>
+          <p id="modalMsg" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button type="button" id="modalCancel" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">Cancelar</button>
+        <button type="button" id="modalConfirm" class="px-3.5 py-2 rounded-lg text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script>
+    const FIREBASE_CONFIG = {
+      databaseURL: "https://fs-so-ae467-default-rtdb.firebaseio.com",
+      projectId: "fs-so-ae467"
+    };
+    const DB_ROOT = 'fs_smt_v1';
+
+    const P = [
+      { name: 'Moagem', short: 'Moagem', ref: 7784, unit: 't' },
+      { name: 'Etanol Anidro Total', short: 'Etanol', ref: 3343, unit: 'm³' },
+      { name: 'Óleo de Milho', short: 'Óleo', ref: 155.7, unit: 't' },
+      { name: 'WDG', short: 'WDG', ref: 1507, unit: 't' },
+      { name: 'Ouro', short: 'Ouro', ref: 625, unit: 't' },
+      { name: 'Essencial', short: 'Essencial', ref: 775, unit: 't' },
+      { name: 'Peletizado', short: 'Pelet.', ref: 17.5, unit: 't' }
+    ];
+    const CAUSES = ['Elétrica', 'Mecânica', 'Operacional', 'Falta de vapor'];
+    const CAUSE_STYLE = {
+      'Elétrica': { badge: 'bg-amber-50 text-amber-700 ring-amber-600/20', bar: 'bg-amber-500', hex: '#f59e0b' },
+      'Mecânica': { badge: 'bg-sky-50 text-sky-700 ring-sky-600/20', bar: 'bg-sky-600', hex: '#0284c7' },
+      'Operacional': { badge: 'bg-violet-50 text-violet-700 ring-violet-600/20', bar: 'bg-violet-600', hex: '#7c3aed' },
+      'Falta de vapor': { badge: 'bg-rose-50 text-rose-700 ring-rose-600/20', bar: 'bg-rose-600', hex: '#e11d48' }
+    };
+    const TAB_HEADERS = {
+      dashboard: { title: 'Visão geral da operação', sub: 'Aderência ao Forecast, ocorrências registradas e tendência semanal' },
+      register: { title: 'Registrar redução de produção', sub: 'Apontamento de eventos pelo líder de turno com cálculo automático de duração' },
+      results: { title: 'Produção x plano diário', sub: 'Defina a meta oficial do dia e informe o volume realizado por indicador' },
+      history: { title: 'Histórico & Pareto de perdas', sub: 'Filtre ocorrências, analise causas por frequência/duração e exporte CSV' },
+      settings: { title: 'Referências FCT & Firebase', sub: 'Metas de referência sem intervenções e status do banco em tempo real' }
+    };
+
+    const $ = id => document.getElementById(id);
+    const N = (v, d = 1) => v === null || v === undefined || !Number.isFinite(+v) ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
+    const shiftDate = (iso, delta) => { const [y, m, d] = iso.split('-').map(Number); const dt = new Date(y, m - 1, d + delta); return [dt.getFullYear(), String(dt.getMonth() + 1).padStart(2, '0'), String(dt.getDate()).padStart(2, '0')].join('-'); };
+    const fmtDate = x => x && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x.split('-').reverse().join('/') : '—';
+    const fmtShortDate = x => x && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x.slice(8, 10) + '/' + x.slice(5, 7) : '—';
+    const mins = h => { if (!h || !/^\d{2}:\d{2}$/.test(h)) return 0; const a = h.split(':'); return +a[0] * 60 + +a[1]; };
+    const dur = e => { const v = mins(e.end) - mins(e.start) + (e.next === 'yes' ? 1440 : 0); return v >= 0 ? v : 0; };
+    const hr = m => Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
+    const stamp = () => new Date().toISOString();
+    const safeKey = s => String(s || '').replace(/[.#$\[\]/]/g, '_');
+    const newId = () => stamp().replace(/[:.]/g, '-') + '_' + Math.random().toString(36).slice(2, 9);
+
+    // Custom Toasts & Modals
+    const ICONS = {
+      success: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+      info: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+      warning: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      error: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+    };
+    const TOAST_STYLE = {
+      success: { wrap: 'border-l-4 border-l-emerald-600', ico: 'bg-emerald-50 text-emerald-700', bar: 'bg-emerald-500', title: 'Concluído' },
+      info: { wrap: 'border-l-4 border-l-sky-600', ico: 'bg-sky-50 text-sky-700', bar: 'bg-sky-500', title: 'Informação' },
+      warning: { wrap: 'border-l-4 border-l-amber-500', ico: 'bg-amber-50 text-amber-700', bar: 'bg-amber-500', title: 'Atenção' },
+      error: { wrap: 'border-l-4 border-l-rose-600', ico: 'bg-rose-50 text-rose-700', bar: 'bg-rose-500', title: 'Erro' }
+    };
+
+    function showToast(message, type = 'success', title = '') {
+      const st = TOAST_STYLE[type] || TOAST_STYLE.info;
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto relative overflow-hidden flex items-start gap-3 bg-white border border-slate-200 rounded-xl p-3.5 shadow-lg toast-enter ${st.wrap}`;
+      el.innerHTML =
+        `<div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${st.ico}">${ICONS[type] || ICONS.info}</div>` +
+        `<div class="flex-1 min-w-0"><p class="text-xs font-semibold text-slate-900">${esc(title || st.title)}</p><p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${esc(message)}</p></div>` +
+        `<button type="button" class="toast-close text-slate-400 hover:text-slate-600 p-0.5 rounded"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` +
+        `<div class="toast-bar absolute bottom-0 left-0 right-0 h-0.5 opacity-40 ${st.bar}"></div>`;
+
+      let timer = null;
+      const close = () => {
+        if (timer) clearTimeout(timer);
+        el.style.animation = 'toastOut .16s ease forwards';
+        setTimeout(() => el.remove(), 170);
+      };
+      el.querySelector('.toast-close').onclick = close;
+      el.onmouseenter = () => { el.classList.add('toast-paused'); if (timer) clearTimeout(timer); };
+      el.onmouseleave = () => { el.classList.remove('toast-paused'); timer = setTimeout(close, 2500); };
+      $('toastContainer').appendChild(el);
+      timer = setTimeout(close, 4000);
+    }
+
+    function askConfirm({ title = 'Confirmar ação', message = '', confirmText = 'Confirmar', cancelText = 'Cancelar', danger = false } = {}) {
+      return new Promise(resolve => {
+        const backdrop = $('modalBackdrop');
+        const ico = $('modalIcon');
+        const btnOk = $('modalConfirm');
+        const btnCancel = $('modalCancel');
+        $('modalTitle').textContent = title;
+        $('modalMsg').textContent = message;
+        btnOk.textContent = confirmText;
+        btnCancel.textContent = cancelText;
+        btnOk.className = danger
+          ? 'px-3.5 py-2 rounded-lg text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 transition'
+          : 'px-3.5 py-2 rounded-lg text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition';
+        ico.className = 'w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ' + (danger ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700');
+        ico.innerHTML = danger ? ICONS.warning : ICONS.info;
+
+        backdrop.classList.remove('hidden');
+        btnOk.focus();
+        const cleanup = result => {
+          backdrop.classList.add('hidden');
+          document.removeEventListener('keydown', onKey);
+          btnOk.onclick = null; btnCancel.onclick = null; backdrop.onclick = null;
+          resolve(result);
+        };
+        const onKey = e => {
+          if (e.key === 'Escape') cleanup(false);
+          if (e.key === 'Enter' && document.activeElement !== btnCancel) cleanup(true);
+        };
+        document.addEventListener('keydown', onKey);
+        btnOk.onclick = () => cleanup(true);
+        btnCancel.onclick = () => cleanup(false);
+        backdrop.onclick = e => { if (e.target === backdrop) cleanup(false); };
+      });
+    }
+
+    function bindChartTooltips(root) {
+      const tip = $('chartTooltip');
+      root.querySelectorAll('[data-tip]').forEach(el => {
+        el.addEventListener('mousemove', e => {
+          tip.innerHTML = el.dataset.tip;
+          tip.style.left = e.clientX + 'px';
+          tip.style.top = e.clientY + 'px';
+          tip.classList.remove('hidden');
+        });
+        el.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+      });
+    }
+
+    // State & Firebase
+    let data = { events: [], production: {} };
+    let db = null;
+    let cloudReady = false;
+    let entriesDirty = false;
+
+    function normalizeData(raw) {
+      const out = { events: [], production: {} };
+      if (!raw || typeof raw !== 'object') return out;
+      if (raw.events && typeof raw.events === 'object') {
+        out.events = Object.entries(raw.events)
+          .filter(([, v]) => v && typeof v === 'object')
+          .map(([k, v]) => ({ ...v, id: safeKey(v.id || k) }));
+      }
+      if (raw.production && typeof raw.production === 'object') {
+        out.production = raw.production;
+      }
+      return out;
+    }
+
+    function setSyncStatus(state, label, detailHtml) {
+      const badge = $('syncBadge');
+      const dot = $('syncDot');
+      const txt = $('syncText');
+      const box = $('dbStatusBox');
+      const styles = {
+        ok: { b: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20', d: 'bg-emerald-500 animate-pulse', box: 'border-emerald-200 bg-emerald-50/60 text-emerald-900' },
+        warn: { b: 'bg-amber-50 text-amber-700 ring-amber-600/20', d: 'bg-amber-500', box: 'border-amber-200 bg-amber-50/60 text-amber-900' },
+        bad: { b: 'bg-rose-50 text-rose-700 ring-rose-600/20', d: 'bg-rose-500', box: 'border-rose-200 bg-rose-50/60 text-rose-900' }
+      }[state];
+      badge.className = `inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium ring-1 ring-inset ${styles.b}`;
+      dot.className = `w-2 h-2 rounded-full ${styles.d}`;
+      txt.textContent = label;
+      if (box) {
+        box.className = `rounded-lg border px-4 py-3 text-xs leading-relaxed ${styles.box}`;
+        box.innerHTML = detailHtml;
+      }
+    }
+
+    function initFirebase() {
+      if (typeof firebase === 'undefined' || !firebase.database) {
+        setSyncStatus('bad', 'Offline', 'Não foi possível carregar o SDK do Firebase. Verifique sua conexão com a internet.');
+        return;
+      }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        db = firebase.database();
+
+        db.ref('.info/connected').on('value', snap => {
+          cloudReady = !!snap.val();
+          if (cloudReady) {
+            setSyncStatus(
+              'ok',
+              'Conectado',
+              `<strong>Conectado em tempo real</strong> ao Firebase Realtime Database.<br>Endpoint: <code>${esc(FIREBASE_CONFIG.databaseURL)}/${DB_ROOT}</code>`
+            );
+          } else {
+            setSyncStatus('warn', 'Reconectando...', 'Sem conexão ativa com o Firebase no momento. Tentando reconectar automaticamente...');
+          }
+        });
+
+        db.ref(DB_ROOT).on('value', snap => {
+          data = normalizeData(snap.val());
+          render(true);
+        }, err => {
+          setSyncStatus('bad', 'Sem permissão', `<strong>Erro no Firebase:</strong> ${esc(err.message || err.code)}. Confira as regras abaixo.`);
+          showToast(err.message || 'Permissão negada no Firebase.', 'error', 'Erro de leitura');
+        });
+      } catch (err) {
+        setSyncStatus('bad', 'Erro Firebase', esc(err.message));
+      }
+    }
+
+    // Navigation & Date sync
+    function tab(t) {
+      document.querySelectorAll('#mainNav .tab-btn').forEach(b => {
+        const active = b.dataset.tab === t;
+        b.className = active
+          ? 'tab-btn inline-flex items-center gap-2 px-3 py-3 text-sm font-medium border-b-2 border-emerald-700 text-emerald-700 whitespace-nowrap transition'
+          : 'tab-btn inline-flex items-center gap-2 px-3 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 whitespace-nowrap transition';
+      });
+      ['dashboard', 'register', 'results', 'history', 'settings'].forEach(x => $(x).classList.toggle('hidden', x !== t));
+      const h = TAB_HEADERS[t] || TAB_HEADERS.dashboard;
+      $('pageTitle').textContent = h.title;
+      $('pageSub').textContent = h.sub;
+      render(false);
+    }
+    document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+    document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => tab(b.dataset.goto));
+
+    function setDay(val) {
+      $('day').value = val;
+      $('dayMobile').value = val;
+      $('eDate').value = val;
+      entriesDirty = false;
+      render(false);
+    }
+    const initDay = today();
+    $('day').value = initDay;
+    $('dayMobile').value = initDay;
+    $('eDate').value = initDay;
+    $('day').onchange = () => setDay($('day').value);
+    $('dayMobile').onchange = () => setDay($('dayMobile').value);
+    $('today').onclick = () => setDay(today());
+    $('eProduct').innerHTML = '<option value="">Selecione</option>' + P.map(p => `<option>${esc(p.name)}</option>`).join('');
+
+    function emptyState(text) {
+      return `<div class="py-10 px-4 text-center text-xs text-slate-400 flex flex-col items-center gap-2"><svg class="w-8 h-8 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>${esc(text)}</span></div>`;
+    }
+
+    function barList(rows, asTime = false) {
+      const total = rows.reduce((s, x) => s + x.value, 0);
+      if (!total) return emptyState('Sem ocorrências registradas para o período.');
+      const max = Math.max(...rows.map(x => x.value), 1);
+      return '<div class="space-y-3">' + rows.map(x => {
+        const st = CAUSE_STYLE[x.name] || { bar: 'bg-emerald-600' };
+        const pct = Math.round(100 * x.value / total);
+        return `<div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-medium text-slate-700">${esc(x.name)}</span>
+            <span class="tabular-nums font-semibold text-slate-900">${asTime ? hr(x.value) : x.value} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="h-2 rounded-full ${st.bar} transition-all duration-300" style="width:${(x.value / max * 100).toFixed(1)}%"></div>
+          </div>
+        </div>`;
+      }).join('') + '</div>';
+    }
+
+    function causeBadge(cause) {
+      const st = CAUSE_STYLE[cause] || { badge: 'bg-slate-100 text-slate-700 ring-slate-500/20' };
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${st.badge}">${esc(cause)}</span>`;
+    }
+
+    function eventTable(arr, showDelete = false) {
+      if (!arr.length) return emptyState('Nenhuma redução registrada para os critérios selecionados.');
+      return `<div class="overflow-x-auto"><table class="w-full text-left text-sm">
+        <thead class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+          <tr>
+            <th class="px-4 py-3">Data</th><th class="px-4 py-3">Turno</th><th class="px-4 py-3">Causa</th>
+            <th class="px-4 py-3">Horário</th><th class="px-4 py-3">Duração</th><th class="px-4 py-3">Indicador</th>
+            <th class="px-4 py-3 text-right">Impacto</th><th class="px-4 py-3">Observações</th>${showDelete ? '<th class="px-4 py-3 text-right">Ação</th>' : ''}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">` +
+        arr.map(e => `<tr class="hover:bg-slate-50/60 transition-colors">
+          <td class="px-4 py-3 whitespace-nowrap text-slate-700">${fmtDate(e.date)}</td>
+          <td class="px-4 py-3 whitespace-nowrap text-slate-600">${esc(e.shift)}</td>
+          <td class="px-4 py-3 whitespace-nowrap">${causeBadge(e.cause)}</td>
+          <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-700">${esc(e.start)}–${esc(e.end)}${e.next === 'yes' ? ' <span class="text-[11px] text-slate-400">(+1d)</span>' : ''}</td>
+          <td class="px-4 py-3 whitespace-nowrap font-semibold tabular-nums text-slate-900">${hr(dur(e))}</td>
+          <td class="px-4 py-3 text-slate-700">${esc(e.product)}</td>
+          <td class="px-4 py-3 text-right tabular-nums text-slate-700">${e.impact === '' || e.impact === undefined ? '—' : N(+e.impact)}</td>
+          <td class="px-4 py-3 text-slate-700 min-w-[220px]">${esc(e.note)}${e.owner ? `<div class="text-xs text-slate-400 mt-0.5">Registro: ${esc(e.owner)}</div>` : ''}</td>
+          ${showDelete ? `<td class="px-4 py-3 text-right"><button type="button" data-del="${esc(e.id)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 transition">Excluir</button></td>` : ''}
+        </tr>`).join('') +
+        `</tbody></table></div>`;
+    }
+
+    // SVG Charts
+    function renderAdherenceChart(dayProd) {
+      const box = $('adherenceChart');
+      const W = 640, H = 224, padL = 40, padR = 14, padT = 22, padB = 38;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const items = P.map(x => {
+        const a = dayProd[x.name] || {};
+        const target = a.target === '' ? null : a.target === undefined ? x.ref : +a.target;
+        const actual = a.actual === '' || a.actual === undefined ? null : +a.actual;
+        const valid = target !== null && target > 0 && actual !== null;
+        return { ...x, target, actual, pct: valid ? (100 * actual / target) : null };
+      });
+      const maxPct = Math.max(115, ...items.map(i => i.pct || 0));
+      const yOf = val => padT + plotH - (Math.min(val, maxPct) / maxPct) * plotH;
+      const colW = plotW / items.length;
+      const barW = Math.min(42, colW * 0.54);
+
+      let svg = `<svg class="w-full h-auto block" viewBox="0 0 ${W} ${H}">`;
+      [0, 50, 100].forEach(tick => {
+        if (tick <= maxPct) {
+          const y = yOf(tick);
+          svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${tick === 100 ? '#059669' : '#f1f5f9'}" stroke-width="${tick === 100 ? 1.5 : 1}" ${tick === 100 ? 'stroke-dasharray="4 4"' : ''}/>`;
+          svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" font-weight="${tick === 100 ? '700' : '500'}" fill="${tick === 100 ? '#059669' : '#94a3b8'}">${tick}%</text>`;
+        }
+      });
+
+      items.forEach((it, idx) => {
+        const cx = padL + idx * colW + colW / 2;
+        const x = cx - barW / 2;
+        const hPct = it.pct === null ? 0 : Math.max(3, it.pct);
+        const y = it.pct === null ? yOf(10) : yOf(hPct);
+        const bh = Math.max(4, padT + plotH - y);
+        const fill = it.pct === null ? '#e2e8f0' : it.pct >= 100 ? '#059669' : '#f59e0b';
+        const tip = `<strong>${esc(it.name)}</strong><br>Meta: ${N(it.target)} ${esc(it.unit)}<br>Realizado: ${it.actual === null ? 'Pendente' : N(it.actual) + ' ' + esc(it.unit)}<br>Aderência: <strong>${it.pct === null ? 'Pendente' : N(it.pct) + '%'}</strong>`;
+        svg += `<g class="chart-bar" data-tip="${esc(tip)}">`;
+        svg += `<rect x="${x}" y="${padT}" width="${barW}" height="${plotH}" rx="6" fill="#f8fafc"/>`;
+        svg += `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="6" fill="${fill}"/>`;
+        svg += `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="${it.pct === null ? '#94a3b8' : '#0f172a'}">${it.pct === null ? '—' : Math.round(it.pct) + '%'}</text>`;
+        svg += `<text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">${esc(it.short)}</text>`;
+        svg += `</g>`;
+      });
+      svg += `</svg>`;
+      box.innerHTML = svg;
+      bindChartTooltips(box);
+    }
+
+    function renderDonutChart(counts, totalEv) {
+      const box = $('donutChart');
+      const total = counts.reduce((s, c) => s + c.value, 0);
+      $('donutSub').textContent = total ? `${total} ocorrência(s) na data` : 'Sem registros na data';
+      if (!total) { box.innerHTML = `<div class="w-full">${emptyState('Nenhuma ocorrência nesta data para exibir distribuição.')}</div>`; return; }
+
+      const R = 58, C = 2 * Math.PI * R;
+      let offset = 0, arcs = '';
+      counts.filter(c => c.value > 0).forEach(c => {
+        const len = (c.value / total) * C;
+        const hex = CAUSE_STYLE[c.name]?.hex || '#059669';
+        const pct = Math.round((c.value / total) * 100);
+        arcs += `<circle class="chart-bar" data-tip="${esc(`<strong>${esc(c.name)}</strong><br>${c.value} ocorrência(s) (${pct}%)`)}" cx="78" cy="78" r="${R}" fill="none" stroke="${hex}" stroke-width="20" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 78 78)"/>`;
+        offset += len;
+      });
+
+      const legend = counts.map(c => {
+        const pct = Math.round((c.value / total) * 100);
+        const hex = CAUSE_STYLE[c.name]?.hex || '#059669';
+        return `<div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-100 last:border-0">
+          <span class="flex items-center gap-2 font-medium text-slate-700"><span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${hex}"></span>${esc(c.name)}</span>
+          <span class="tabular-nums font-semibold text-slate-900">${c.value} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+        </div>`;
+      }).join('');
+
+      box.innerHTML = `<div class="w-full grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-5 items-center">
+        <div class="relative w-[156px] h-[156px] mx-auto">
+          <svg viewBox="0 0 156 156" class="w-full h-full">
+            <circle cx="78" cy="78" r="${R}" fill="none" stroke="#f1f5f9" stroke-width="20"/>
+            ${arcs}
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span class="text-2xl font-bold text-slate-900 tabular-nums leading-none">${totalEv}</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-1">Eventos</span>
+          </div>
+        </div>
+        <div>${legend}</div>
+      </div>`;
+      bindChartTooltips(box);
+    }
+
+    function renderTrendChart(selectedDay) {
+      const box = $('trendChart');
+      const days = [];
+      for (let i = -6; i <= 0; i++) days.push(shiftDate(selectedDay, i));
+      const rows = days.map(d => {
+        const list = data.events.filter(e => e.date === d);
+        return { date: d, count: list.length, mins: list.reduce((s, e) => s + dur(e), 0) };
+      });
+      const maxCount = Math.max(3, ...rows.map(r => r.count));
+      const W = 500, H = 190, padL = 28, padR = 12, padT = 22, padB = 32;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const colW = plotW / rows.length, barW = Math.min(32, colW * 0.54);
+
+      let svg = `<svg class="w-full h-auto block" viewBox="0 0 ${W} ${H}">`;
+      [0, Math.ceil(maxCount / 2), maxCount].forEach(t => {
+        const y = padT + plotH - (t / maxCount) * plotH;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#f1f5f9" stroke-width="1"/>`;
+        svg += `<text x="${padL - 7}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#94a3b8">${t}</text>`;
+      });
+
+      rows.forEach((r, idx) => {
+        const cx = padL + idx * colW + colW / 2;
+        const x = cx - barW / 2;
+        const bh = r.count ? Math.max(8, (r.count / maxCount) * plotH) : 4;
+        const y = padT + plotH - bh;
+        const isSel = r.date === selectedDay;
+        const fill = r.count === 0 ? '#e2e8f0' : isSel ? '#047857' : '#34d399';
+        const tip = `<strong>${fmtDate(r.date)}</strong><br>Ocorrências: <strong>${r.count}</strong><br>Duração somada: <strong>${hr(r.mins)}</strong>`;
+        svg += `<g class="chart-bar" data-jump-day="${r.date}" data-tip="${esc(tip)}">`;
+        svg += `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="6" fill="${fill}"/>`;
+        if (r.count > 0) svg += `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${r.count}</text>`;
+        svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="10.5" font-weight="${isSel ? '700' : '500'}" fill="${isSel ? '#047857' : '#64748b'}">${fmtShortDate(r.date)}</text>`;
+        svg += `</g>`;
+      });
+      svg += `</svg>`;
+      box.innerHTML = svg;
+      bindChartTooltips(box);
+      box.querySelectorAll('[data-jump-day]').forEach(g => {
+        g.onclick = () => { $('chartTooltip').classList.add('hidden'); setDay(g.dataset.jumpDay); };
+      });
+    }
+
+    function render(fromRemote = false) {
+      const day = $('day').value;
+      $('selectedDateLabel').textContent = 'Data selecionada: ' + fmtDate(day);
+      const ev = data.events.filter(e => e.date === day).sort((a, b) => String(a.start || '').localeCompare(String(b.start || '')));
+      const p = data.production[day] || {};
+      const counts = CAUSES.map(name => ({ name, value: ev.filter(e => e.cause === name).length }));
+      const filled = P.filter(x => p[x.name] && p[x.name].actual !== '' && p[x.name].actual !== undefined && ((p[x.name].target !== '' && p[x.name].target !== undefined) || (p[x.name].target === undefined && x.ref !== null))).length;
+
+      $('tabCountDay').textContent = ev.length;
+      $('tabCountHist').textContent = data.events.length;
+      $('mCount').textContent = ev.length;
+      const totalMins = ev.reduce((s, e) => s + dur(e), 0);
+      $('mDuration').textContent = hr(totalMins);
+
+      const prevEv = data.events.filter(e => e.date === shiftDate(day, -1));
+      const prevMins = prevEv.reduce((s, e) => s + dur(e), 0);
+      const setDelta = (el, diff, fmtDiff) => {
+        if (diff === 0) {
+          el.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/10';
+          el.textContent = '= dia ant.';
+        } else if (diff < 0) {
+          el.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20';
+          el.textContent = '↓ ' + fmtDiff(Math.abs(diff));
+        } else {
+          el.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20';
+          el.textContent = '↑ ' + fmtDiff(diff);
+        }
+      };
+      setDelta($('mCountDelta'), ev.length - prevEv.length, d => d + 'x');
+      setDelta($('mDurationDelta'), totalMins - prevMins, d => hr(d));
+      $('mLoss').textContent = ev.filter(e => e.impact !== '' && e.impact !== undefined).length;
+      $('mFilled').textContent = filled + '/7';
+
+      const pctFilled = Math.round((filled / 7) * 100);
+      $('mFilledBadge').textContent = pctFilled + '%';
+      $('mFilledBar').style.width = pctFilled + '%';
+
+      const validPcts = P.map(x => {
+        const a = p[x.name] || {};
+        const target = a.target === '' ? null : a.target === undefined ? x.ref : +a.target;
+        const actual = a.actual === '' || a.actual === undefined ? null : +a.actual;
+        return target !== null && target > 0 && actual !== null ? (100 * actual / target) : null;
+      }).filter(v => v !== null);
+      $('mAvgAdh').textContent = validPcts.length ? `Média: ${N(validPcts.reduce((s, v) => s + v, 0) / validPcts.length)}%` : 'Aguardando';
+
+      renderAdherenceChart(p);
+      renderDonutChart(counts, ev.length);
+      renderTrendChart(day);
+
+      $('bars').innerHTML = barList(counts);
+      const topCause = counts.slice().sort((a, b) => b.value - a.value)[0];
+      $('insights').innerHTML = ev.length
+        ? `<div class="rounded-lg bg-slate-50 border border-slate-200/70 px-3.5 py-2.5 text-xs text-slate-700 space-y-1">
+            <div><strong>${ev.length} ocorrência(s)</strong> registrada(s) em ${fmtDate(day)}.</div>
+            <div>Principal causa: <strong>${esc(topCause.name)}</strong> (${topCause.value}x).</div>
+          </div>`
+        : `<div class="rounded-lg bg-slate-50 border border-slate-200/70 px-3.5 py-2.5 text-xs text-slate-500">Ainda não existem reduções cadastradas para ${fmtDate(day)}.</div>`;
+
+      $('summaryRows').innerHTML = P.map(x => {
+        const a = p[x.name] || {};
+        const target = a.target === '' ? null : a.target === undefined ? x.ref : +a.target;
+        const actual = a.actual === '' || a.actual === undefined ? null : +a.actual;
+        const valid = target !== null && target > 0 && actual !== null;
+        const pc = valid ? 100 * actual / target : null;
+        const dev = valid ? actual - target : null;
+        const devHtml = dev === null ? '—' : `<span class="font-medium ${dev >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${dev > 0 ? '+' : ''}${N(dev)}</span>`;
+        const badgeCls = pc === null ? 'bg-slate-100 text-slate-600 ring-slate-500/10' : pc >= 100 ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20';
+        const barColor = pc === null ? 'bg-slate-200' : pc >= 100 ? 'bg-emerald-600' : 'bg-amber-500';
+        return `<tr class="hover:bg-slate-50/60 transition-colors">
+          <td class="px-5 py-3 font-medium text-slate-900">${esc(x.name)}</td>
+          <td class="px-5 py-3 text-right tabular-nums text-slate-600">${N(target)}${x.unit ? ' ' + x.unit : ''}</td>
+          <td class="px-5 py-3 text-right tabular-nums text-slate-900 font-medium">${N(actual)}</td>
+          <td class="px-5 py-3 text-right tabular-nums">${devHtml}</td>
+          <td class="px-5 py-3 text-right">
+            <div class="inline-flex items-center gap-2.5">
+              <div class="hidden sm:block w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden"><div class="h-1.5 rounded-full ${barColor}" style="width:${pc === null ? 0 : Math.min(100, pc)}%"></div></div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset tabular-nums ${badgeCls}">${pc === null ? 'Pendente' : N(pc) + '%'}</span>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+
+      $('dailyEvents').innerHTML = eventTable(ev);
+      $('recentEvents').innerHTML = eventTable(data.events.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.start || '').localeCompare(String(a.start || ''))).slice(0, 5));
+      $('referenceRows').innerHTML = P.map(x => `<tr class="hover:bg-slate-50/60"><td class="px-6 py-3 font-medium text-slate-900">${esc(x.name)}</td><td class="px-6 py-3 text-right font-semibold tabular-nums text-slate-800">${N(x.ref)}${x.unit ? ' ' + x.unit : ''}</td></tr>`).join('');
+
+      if (fromRemote && entriesDirty) {
+        $('entriesRemoteNotice').classList.remove('hidden');
+      } else if (!entriesDirty) {
+        renderEntries();
+      }
+      renderHistory();
+    }
+
+    function updateRowPct(i) {
+      const tEl = document.querySelector(`#entryRows input[data-prod="${i}"][data-k="target"]`);
+      const aEl = document.querySelector(`#entryRows input[data-prod="${i}"][data-k="actual"]`);
+      const cell = $(`entryPct_${i}`);
+      if (!tEl || !aEl || !cell) return;
+      const t = tEl.value, a = aEl.value;
+      const pct = t !== '' && +t > 0 && a !== '' ? (100 * +a / +t) : null;
+      const badgeCls = pct === null ? '' : pct >= 100 ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20';
+      cell.innerHTML = pct === null ? '<span class="text-slate-400">—</span>' : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset tabular-nums ${badgeCls}">${N(pct)}%</span>`;
+    }
+
+    function renderEntries() {
+      const p = data.production[$('day').value] || {};
+      $('entriesRemoteNotice').classList.add('hidden');
+      $('entryRows').innerHTML = P.map((x, i) => {
+        const a = p[x.name] || {};
+        const target = a.target === undefined ? x.ref : a.target;
+        const pct = target !== '' && target !== null && +target > 0 && a.actual !== '' && a.actual !== undefined ? 100 * +a.actual / +target : null;
+        const badgeCls = pct === null ? '' : pct >= 100 ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20';
+        return `<tr class="hover:bg-slate-50/60">
+          <td class="px-5 py-3 font-medium text-slate-900">${esc(x.name)}</td>
+          <td class="px-5 py-3 text-right tabular-nums text-slate-500">${N(x.ref)}${x.unit ? ' ' + x.unit : ''}</td>
+          <td class="px-5 py-3 text-right"><input data-prod="${i}" data-k="target" type="number" min="0" step="any" value="${esc(a.target ?? x.ref ?? '')}" placeholder="Meta dia" class="w-32 text-right tabular-nums rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"></td>
+          <td class="px-5 py-3 text-right"><input data-prod="${i}" data-k="actual" type="number" min="0" step="any" value="${esc(a.actual ?? '')}" placeholder="Realizado" class="w-32 text-right tabular-nums rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"></td>
+          <td class="px-5 py-3 text-right" id="entryPct_${i}">${pct === null ? '<span class="text-slate-400">—</span>' : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset tabular-nums ${badgeCls}">${N(pct)}%</span>`}</td>
+        </tr>`;
+      }).join('');
+      document.querySelectorAll('#entryRows input').forEach(inp => {
+        inp.addEventListener('input', () => { entriesDirty = true; updateRowPct(+inp.dataset.prod); });
+      });
+    }
+
+    $('refreshEntriesBtn').onclick = () => { entriesDirty = false; renderEntries(); showToast('Tabela atualizada com os dados do Firebase.', 'info'); };
+
+    $('applyReference').onclick = async () => {
+      const ok = await askConfirm({
+        title: 'Preencher metas vazias?',
+        message: 'Os campos de meta que estiverem em branco serão preenchidos com a base diária informada para dias sem intervenções.',
+        confirmText: 'Preencher metas'
+      });
+      if (!ok) return;
+      let filledCount = 0;
+      document.querySelectorAll('#entryRows [data-k="target"]').forEach(i => {
+        if (i.value === '') {
+          const v = P[+i.dataset.prod].ref;
+          if (v !== null) { i.value = String(v); entriesDirty = true; updateRowPct(+i.dataset.prod); filledCount++; }
+        }
+      });
+      showToast(filledCount ? `${filledCount} meta(s) preenchida(s) com a base diária.` : 'Todas as metas já estavam preenchidas.', 'info');
+    };
+
+    $('saveResults').onclick = async () => {
+      if (!db) { showToast('Firebase ainda não foi inicializado.', 'error'); return; }
+      const btn = $('saveResults');
+      const day = $('day').value;
+      const obj = {};
+      for (const x of P) obj[x.name] = { target: '', actual: '' };
+      document.querySelectorAll('#entryRows input').forEach(i => obj[P[+i.dataset.prod].name][i.dataset.k] = i.value);
+
+      btn.disabled = true;
+      try {
+        await db.ref(DB_ROOT + '/production/' + safeKey(day)).set(obj);
+        entriesDirty = false;
+        showToast(`Produção de ${fmtDate(day)} salva no Firebase.`, 'success', 'Produção sincronizada');
+      } catch (err) {
+        showToast(err.message || String(err), 'error', 'Erro ao salvar no Firebase');
+      } finally { btn.disabled = false; }
+    };
+
+    function updateDuration() {
+      const box = $('eventDuration');
+      const txt = $('eventDurationText');
+      const a = $('eStart').value, b = $('eEnd').value, n = $('eNext').value;
+      if (!a || !b) {
+        box.className = 'flex items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-800';
+        txt.textContent = 'Informe os horários para calcular a duração.';
+        return;
+      }
+      const v = mins(b) - mins(a) + (n === 'yes' ? 1440 : 0);
+      if (v > 0) {
+        box.className = 'flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-800';
+        txt.innerHTML = 'Duração calculada do evento: <strong>' + hr(v) + '</strong>';
+      } else if (v === 0) {
+        box.className = 'flex items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-800';
+        txt.textContent = 'Os horários de início e término estão iguais (duração 0h00).';
+      } else {
+        box.className = 'flex items-center gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800';
+        txt.textContent = 'Término anterior ao início: selecione “Sim” em “Término no dia seguinte?” se virou a noite.';
+      }
+    }
+    ['eStart', 'eEnd', 'eNext'].forEach(id => $(id).onchange = updateDuration);
+    $('eventForm').onreset = () => { setTimeout(() => { $('eDate').value = $('day').value; updateDuration(); }, 0); };
+
+    $('eventForm').onsubmit = async e => {
+      e.preventDefault();
+      if (!db) { showToast('Firebase ainda não está conectado.', 'error'); return; }
+      const rec = {
+        id: newId(),
+        date: $('eDate').value,
+        shift: $('eShift').value,
+        cause: $('eCause').value,
+        start: $('eStart').value,
+        end: $('eEnd').value,
+        next: $('eNext').value,
+        product: $('eProduct').value,
+        impact: $('eImpact').value,
+        owner: $('eOwner').value.trim(),
+        note: $('eNote').value.trim(),
+        created: stamp()
+      };
+      if (rec.next === 'no' && mins(rec.end) < mins(rec.start)) { showToast('O término está antes do início. Marque “Sim” em término no dia seguinte.', 'warning', 'Horário inválido'); return; }
+      if (dur(rec) === 0) { showToast('A duração da ocorrência precisa ser maior que zero.', 'warning', 'Duração inválida'); return; }
+      if (!rec.note) { showToast('Informe uma descrição da ocorrência antes de salvar.', 'warning', 'Campo obrigatório'); return; }
+
+      const btn = $('submitEventBtn');
+      btn.disabled = true;
+      try {
+        await db.ref(DB_ROOT + '/events/' + safeKey(rec.id)).set(rec);
+        showToast('Ocorrência salva no Firebase e visível para toda a equipe.', 'success', 'Registro salvo');
+        $('eventForm').reset();
+        setDay(rec.date);
+        tab('dashboard');
+      } catch (err) {
+        showToast(err.message || String(err), 'error', 'Erro ao salvar no Firebase');
+      } finally { btn.disabled = false; }
+    };
+
+    function filtered() {
+      return data.events.filter(e =>
+        (!$('filterFrom').value || e.date >= $('filterFrom').value) &&
+        (!$('filterTo').value || e.date <= $('filterTo').value) &&
+        (!$('filterCause').value || e.cause === $('filterCause').value)
+      ).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.start || '').localeCompare(String(a.start || '')));
+    }
+
+    function renderHistory() {
+      const ev = filtered();
+      $('totalHistory').textContent = ev.length + ' ocorrência(s)';
+      $('paretoCount').innerHTML = barList(CAUSES.map(name => ({ name, value: ev.filter(e => e.cause === name).length })).sort((a, b) => b.value - a.value));
+      $('paretoTime').innerHTML = barList(CAUSES.map(name => ({ name, value: ev.filter(e => e.cause === name).reduce((s, e) => s + dur(e), 0) })).sort((a, b) => b.value - a.value), true);
+      $('historyEvents').innerHTML = eventTable(ev, true);
+
+      document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+        if (!db) { showToast('Firebase não conectado.', 'error'); return; }
+        const ok = await askConfirm({
+          title: 'Excluir ocorrência?',
+          message: 'Esta ação remove o registro permanentemente do Firebase.',
+          confirmText: 'Sim, excluir',
+          danger: true
+        });
+        if (!ok) return;
+        const id = b.dataset.del;
+        b.disabled = true;
+        try {
+          await db.ref(DB_ROOT + '/events/' + safeKey(id)).remove();
+          showToast('Ocorrência removida do histórico.', 'info', 'Excluído');
+        } catch (err) {
+          showToast(err.message || String(err), 'error', 'Erro ao excluir');
+          b.disabled = false;
+        }
+      });
+    }
+    ['filterFrom', 'filterTo', 'filterCause'].forEach(id => $(id).onchange = renderHistory);
+    $('clearFilters').onclick = () => { $('filterFrom').value = ''; $('filterTo').value = ''; $('filterCause').value = ''; renderHistory(); };
+
+    const csvCell = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+    $('exportCsv').onclick = () => {
+      const rows = filtered();
+      if (!rows.length) { showToast('Não há ocorrências nos filtros atuais para exportar.', 'warning'); return; }
+      const lines = [
+        ['Data', 'Turno', 'Causa', 'Inicio', 'Termino', 'Dia seguinte', 'Duracao minutos', 'Indicador', 'Impacto estimado', 'Responsavel', 'Observacoes', 'Criado em'],
+        ...rows.map(e => [e.date, e.shift, e.cause, e.start, e.end, e.next === 'yes' ? 'Sim' : 'Não', dur(e), e.product, e.impact, e.owner, e.note, e.created])
+      ];
+      const blob = new Blob(['\ufeff', lines.map(r => r.map(csvCell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'FS_SMT_ocorrencias_' + today() + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      showToast('Planilha CSV exportada com sucesso.', 'success');
+    };
+
+    if ($('copyRulesBtn')) {
+      $('copyRulesBtn').onclick = async () => {
+        try { await navigator.clipboard.writeText($('rulesCodeBox')?.textContent || ''); showToast('Regras copiadas para a área de transferência.', 'success'); }
+        catch { showToast('Selecione e copie o bloco manualmente.', 'info'); }
+      };
+    }
+
+    render(false);
+    initFirebase();
+  </script>
+</body>
+</html>
