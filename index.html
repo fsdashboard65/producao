@@ -807,7 +807,7 @@
         svg += `<g class="chart-bar" data-tip="${esc(tip)}">`;
         svg += `<rect x="${x}" y="${padT}" width="${barW}" height="${plotH}" rx="6" fill="#f8fafc"/>`;
         svg += `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="6" fill="${fill}"/>`;
-        svg += `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="${it.pct === null ? '#94a3b8' : '#0f172a'}">${it.pct === null ? '—' : Math.round(it.pct) + '%'}</text>`;
+        svg += `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="${it.pct === null ? '#94a3b8' : '#0f172a'}">${it.pct === null ? '—' : N(it.pct) + '%'}</text>`;
         svg += `<text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">${esc(it.short)}</text>`;
         svg += `</g>`;
       });
