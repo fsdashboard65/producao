@@ -1,4 +1,4 @@
-
+import { Util } from '../utils/Utils.js';
 function database() {
     return {
         FIREBASE_CONFIG: {
@@ -10,8 +10,10 @@ function database() {
     };
 }
 
-class Banco {
+
+export class Banco {
     static configuracao = database();
+    
 
     static dados = {
         events: [],
@@ -122,14 +124,17 @@ class Banco {
 
     static escutarDados() {
         const caminho = this.configuracao.DB_ROOT;
-
+    
         this.db.ref(caminho).on('value', resposta => {
             this.dados = this.normalizar(resposta.val());
-            App.atualizar(true);
-
+    
+            if (this.aoAtualizar) {
+                this.aoAtualizar(true);
+            }
+    
         }, erro => {
             this.status('erro', 'Sem permissão', erro.message);
-            Avisos.mostrar(erro.message, 'erro');
+            console.error('Erro Firebase:', erro);
         });
     }
 
