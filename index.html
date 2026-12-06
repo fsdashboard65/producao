@@ -1,228 +1,650 @@
 <!doctype html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f766e">
-  <title>FS SMT | Controle de Produção</title>
+  <meta name="theme-color" content="#065f46">
+  <meta name="description"
+    content="Painel de Controle Diário de Produção FS SMT: indicadores, ocorrências, metas e histórico.">
+  <title>FS SMT | Painel de Produção</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
-  <header class="cabecalho">
-    <div class="container topo">
-      <div class="marca">
-        <div class="marca-logo">FS</div>
-        <div>
-          <strong>Controle Diário de Produção</strong>
-          <small>FS SMT · Forecast</small>
+
+<body class="min-h-screen bg-[#f4f7f8] text-slate-900 antialiased">
+  <div id="sidebarOverlay" class="fixed inset-0 z-40 hidden bg-slate-950/55 backdrop-blur-sm lg:hidden"
+    aria-hidden="true"></div>
+  <aside id="sidebar" aria-label="Barra lateral"
+    class="fixed inset-y-0 left-0 z-50 flex w-[272px] -translate-x-full flex-col border-r border-slate-200/90 bg-white shadow-2xl transition-transform duration-200 ease-out lg:translate-x-0 lg:shadow-none">
+    <div class="flex h-[82px] shrink-0 items-center justify-between border-b border-slate-100 px-5">
+      <div class="flex items-center gap-3">
+        <div
+          class="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-2xl bg-emerald-800 text-sm font-extrabold tracking-tight text-white shadow-md shadow-emerald-950/15">
+          <span class="absolute -right-2 -top-2 h-7 w-7 rounded-full bg-emerald-500/50 blur-md"></span>
+          <!-- Logo da empresa -->
+          <img src="https://storage.googleapis.com/ecdt-logos/20003699000150/fs_bioenergia_20003699.webp" alt="Logo FS"
+            class="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm ring-1 ring-slate-200"
+            loading="eager" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-[14px] font-extrabold tracking-tight text-slate-900">FS SMT <span
+              class="ml-1 text-[10px] font-semibold tracking-normal text-slate-400">/ PAINEL</span></p>
+          <p class="mt-0.5 text-[11px] text-slate-500">Gestão de produção</p>
         </div>
       </div>
-      <div class="topo-acoes">
-        <div id="syncBadge" class="status-banco aguardando" title="Estado da conexão">
-          <span id="syncDot" class="ponto"></span>
-          <span id="syncText">Conectando...</span>
+      <button id="sidebarClose" type="button" aria-label="Fechar menu"
+        class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600 lg:hidden"><svg
+          class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg></button>
+    </div>
+    <nav id="mainNav"    data-lenis-prevent aria-label="Menu principal" class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3.5 pb-4 pt-6">
+      <p class="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Operação</p>
+      <button type="button" data-tab="dashboard"
+        class="ativo group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-slate-600 transition-all duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-600 [&.ativo]:bg-emerald-50 [&.ativo]:font-bold [&.ativo]:text-emerald-800">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 transition-colors group-hover:bg-white group-[.ativo]:bg-emerald-100 group-[.ativo]:text-emerald-700"><svg
+            class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.8" />
+            <rect x="14" y="3" width="7" height="7" rx="1.8" />
+            <rect x="3" y="14" width="7" height="7" rx="1.8" />
+            <rect x="14" y="14" width="7" height="7" rx="1.8" />
+          </svg></span>
+        <span class="min-w-0 flex-1">Resumo diário</span><span id="tabCountDay"
+          class="contador ml-auto rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500 group-[.ativo]:bg-emerald-100 group-[.ativo]:text-emerald-800">0</span></button>
+      <button type="button" data-tab="register"
+        class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-slate-600 transition-all duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-600 [&.ativo]:bg-emerald-50 [&.ativo]:font-bold [&.ativo]:text-emerald-800">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 transition-colors group-hover:bg-white group-[.ativo]:bg-emerald-100 group-[.ativo]:text-emerald-700"><svg
+            class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v8M8 12h8" />
+          </svg></span>
+        <span class="min-w-0 flex-1">Registrar redução</span></button>
+      <button type="button" data-tab="results"
+        class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-slate-600 transition-all duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-600 [&.ativo]:bg-emerald-50 [&.ativo]:font-bold [&.ativo]:text-emerald-800">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 transition-colors group-hover:bg-white group-[.ativo]:bg-emerald-100 group-[.ativo]:text-emerald-700"><svg
+            class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18" />
+            <rect x="7" y="12" width="3" height="6" rx=".75" />
+            <rect x="12" y="9" width="3" height="9" rx=".75" />
+            <rect x="17" y="5" width="3" height="13" rx=".75" />
+          </svg></span>
+        <span class="min-w-0 flex-1">Produção x plano</span></button>
+      <button type="button" data-tab="history"
+        class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-slate-600 transition-all duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-600 [&.ativo]:bg-emerald-50 [&.ativo]:font-bold [&.ativo]:text-emerald-800">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 transition-colors group-hover:bg-white group-[.ativo]:bg-emerald-100 group-[.ativo]:text-emerald-700"><svg
+            class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v5h5M3.6 8A9 9 0 1 1 3 15" />
+            <path d="M12 7v5l3 2" />
+          </svg></span>
+        <span class="min-w-0 flex-1">Histórico e Pareto</span><span id="tabCountHist"
+          class="contador ml-auto rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500 group-[.ativo]:bg-emerald-100 group-[.ativo]:text-emerald-800">0</span></button>
+      <div class="my-5 border-t border-slate-100"></div>
+      <p class="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Sistema</p>
+      <button type="button" data-tab="settings"
+        class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-slate-600 transition-all duration-150 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-emerald-600 [&.ativo]:bg-emerald-50 [&.ativo]:font-bold [&.ativo]:text-emerald-800">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 transition-colors group-hover:bg-white group-[.ativo]:bg-emerald-100 group-[.ativo]:text-emerald-700"><svg
+            class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path
+              d="M12 3a2 2 0 0 1 2 2v.3a7.8 7.8 0 0 1 1.4.8l.3-.2a2 2 0 0 1 2.7.7l.6 1a2 2 0 0 1-.7 2.7l-.3.2a7 7 0 0 1 0 1.6l.3.2a2 2 0 0 1 .7 2.7l-.6 1a2 2 0 0 1-2.7.7l-.3-.2a7.8 7.8 0 0 1-1.4.8v.3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-.3a7.8 7.8 0 0 1-1.4-.8l-.3.2a2 2 0 0 1-2.7-.7l-.6-1a2 2 0 0 1 .7-2.7l.3-.2a7 7 0 0 1 0-1.6l-.3-.2a2 2 0 0 1-.7-2.7l.6-1a2 2 0 0 1 2.7-.7l.3.2a7.8 7.8 0 0 1 1.4-.8V5a2 2 0 0 1 2-2h1Z"
+              transform="translate(0 1) scale(1 .93)" />
+            <circle cx="11.5" cy="11.6" r="2.4" />
+          </svg></span>
+        <span class="min-w-0 flex-1">Referências e Firebase</span></button>
+      <section id="cardCreditos" aria-label="Créditos do desenvolvedor"
+        class="group relative isolate mt-5 overflow-hidden rounded-2xl bg-slate-900 p-px text-white shadow-xl shadow-slate-950/10">
+        <div id="brilhoCreditos"
+          class="pointer-events-none absolute left-1/2 top-1/2 z-0 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-emerald-400/40 via-cyan-300/20 to-indigo-300/20 opacity-0 blur-3xl transition-opacity duration-300 group-hover:opacity-100">
         </div>
-        <label class="data-desktop" for="day">Data <input id="day" type="date"></label>
-        <button type="button" id="today" class="btn btn-claro">Hoje</button>
-        <button type="button" data-goto="register" class="btn btn-primario">+ Nova redução</button>
-      </div>
-    </div>
-    <div class="container menu-area">
-      <nav id="mainNav" class="menu" aria-label="Páginas">
-        <button type="button" class="ativo" data-tab="dashboard">Resumo diário <span id="tabCountDay" class="contador">0</span></button>
-        <button type="button" data-tab="register">Registrar redução</button>
-        <button type="button" data-tab="results">Produção x plano</button>
-        <button type="button" data-tab="history">Histórico / Pareto <span id="tabCountHist" class="contador">0</span></button>
-        <button type="button" data-tab="settings">Referências e Firebase</button>
-      </nav>
-      <input id="dayMobile" type="date" class="data-mobile" aria-label="Data selecionada">
-    </div>
-  </header>
+        <div class="relative z-10 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 px-3.5 py-4">
 
-  <main class="container conteudo">
-    <div class="titulo-pagina">
-      <div>
-        <h1 id="pageTitle">Visão geral da operação</h1>
-        <p id="pageSub">Aderência ao Forecast, ocorrências e tendência semanal</p>
-      </div>
-      <small id="selectedDateLabel"></small>
-    </div>
-
-    <section id="dashboard" class="pagina">
-      <div class="kpis">
-        <article class="cartao kpi">
-          <h2>Ocorrências no dia</h2>
-          <div class="kpi-valor"><strong id="mCount">0</strong><span id="mCountDelta" class="selo neutro">vs. dia anterior</span></div>
-          <p>Reduções registradas na data</p>
-        </article>
-        <article class="cartao kpi">
-          <h2>Duração somada</h2>
-          <div class="kpi-valor"><strong id="mDuration">0h00</strong><span id="mDurationDelta" class="selo neutro">vs. dia anterior</span></div>
-          <p>Pode incluir eventos simultâneos</p>
-        </article>
-        <article class="cartao kpi">
-          <h2>Com impacto informado</h2>
-          <div class="kpi-valor"><strong id="mLoss">0</strong><span class="legenda">quantificados</span></div>
-          <p>Eventos com estimativa de perda</p>
-        </article>
-        <article class="cartao kpi">
-          <h2>Indicadores preenchidos <span id="mFilledBadge" class="selo bom">0%</span></h2>
-          <div class="kpi-valor"><strong id="mFilled">0/7</strong><span id="mAvgAdh" class="legenda">Aguardando</span></div>
-          <div class="progresso"><span id="mFilledBar"></span></div>
-        </article>
-      </div>
-
-      <div class="duas-colunas colunas-grafico">
-        <article class="cartao">
-          <div class="cartao-titulo">
-            <div><h2>Aderência ao Forecast por indicador</h2><p>Linha tracejada = 100% da meta do dia</p></div>
-            <div class="legenda-cores"><span><i class="quadrado verde"></i>Na meta</span><span><i class="quadrado amarelo"></i>Abaixo</span></div>
+          <div class="flex items-center gap-3">
+            <div
+              class="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-700 text-xs font-bold text-white ring-2 ring-emerald-400/50">
+              <span aria-hidden="true">CS</span>
+              <img id="fotoDesenvolvedor" alt="Foto do desenvolvedor Carlos Silva"
+                src="https://media.licdn.com/dms/image/v2/D4E03AQHdNeD2MT0Nlg/profile-displayphoto-scale_400_400/B4EZ77FxB7JEAg-/0/1782329053973?e=1798070400&amp;v=beta&amp;t=NKM16BIT60BjWv2oC9tQ5jV3M3uH6iLrGksjqc3nqA0"
+                loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 h-full w-full object-cover" />
+            </div>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-bold leading-5 text-white">Carlos Silva</p>
+              <p class="mt-0.5 text-[11px] font-semibold text-emerald-300">Eletromecânico</p>
+            </div>
           </div>
-          <div id="adherenceChart" class="grafico"></div>
-        </article>
-        <article class="cartao">
-          <div class="cartao-titulo"><div><h2>Distribuição por causa</h2><p id="donutSub">Ocorrências da data</p></div></div>
-          <div id="donutChart" class="grafico"></div>
-        </article>
-      </div>
-
-      <div class="duas-colunas">
-        <article class="cartao">
-          <div class="cartao-titulo"><div><h2>Tendência dos últimos 7 dias</h2><p>Clique numa coluna para mudar a data</p></div></div>
-          <div id="trendChart" class="grafico"></div>
-        </article>
-        <article class="cartao">
-          <div class="cartao-titulo"><div><h2>Resumo das causas do dia</h2><p>Ocorrências por categoria</p></div></div>
-          <div id="insights"></div>
-          <div id="bars"></div>
-        </article>
-      </div>
-
-      <article class="cartao sem-padding">
-        <div class="cartao-titulo com-acao">
-          <div><h2>Produção x Forecast diário</h2><p>Desvio = realizado − meta cadastrada</p></div>
-          <button type="button" data-goto="results" class="btn btn-claro">Editar produção</button>
-        </div>
-        <div class="tabela-area"><table>
-          <thead><tr><th>Indicador</th><th class="direita">Meta diária</th><th class="direita">Realizado</th><th class="direita">Desvio</th><th class="direita">Aderência</th></tr></thead>
-          <tbody id="summaryRows"></tbody>
-        </table></div>
-      </article>
-
-      <article class="cartao sem-padding">
-        <div class="cartao-titulo com-acao">
-          <div><h2>Eventos da data</h2><p>Reduções registradas no dia</p></div>
-          <button type="button" data-goto="register" class="btn btn-primario">+ Registrar</button>
-        </div>
-        <div id="dailyEvents"></div>
-      </article>
-    </section>
-
-    <section id="register" class="pagina escondido">
-      <article class="cartao">
-        <div class="cartao-titulo"><div><h2>Nova ocorrência de redução</h2><p>Registre um evento por vez, inclusive quando houver várias causas no mesmo dia.</p></div></div>
-        <form id="eventForm">
-          <div class="form-grid">
-            <label>Data da ocorrência *<input id="eDate" type="date" required></label>
-            <label>Turno *<select id="eShift" required><option value="">Selecione</option><option>Turno 1</option><option>Turno 2</option></select></label>
-            <label>Causa principal *<select id="eCause" required><option value="">Selecione</option><option>Elétrica</option><option>Mecânica</option><option>Operacional</option><option>Falta de vapor</option></select></label>
-            <label>Início *<input id="eStart" type="time" required></label>
-            <label>Término *<input id="eEnd" type="time" required></label>
-            <label>Término no dia seguinte?<select id="eNext"><option value="no">Não</option><option value="yes">Sim</option></select></label>
-            <label>Indicador afetado *<select id="eProduct" required></select></label>
-            <label>Impacto estimado (opcional)<input id="eImpact" type="number" min="0" step="any" placeholder="Ex.: 120"></label>
-            <label>Responsável (opcional)<input id="eOwner" maxlength="100" placeholder="Nome do líder"></label>
-            <label class="campo-longo">Descrição / observações *<textarea id="eNote" rows="3" required placeholder="Equipamento ou área afetada, o que aconteceu e medidas tomadas"></textarea></label>
+          <p class="mt-3 text-[11px] leading-[1.75] text-slate-300">Téc. em Eletrotécnica <span
+              class="text-slate-400">(em formação)</span><br>ADS em finalização · Brigadista<br>Estagiário em
+            Elétrica<br>NR-10 e NR-12 · Espanhol B1</p>
+          <div class="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+            <a href="https://github.com/carlos676767" target="_blank" rel="noopener noreferrer" aria-label="GitHub"
+              title="GitHub"
+              class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/8 text-slate-300 transition hover:-translate-y-0.5 hover:border-emerald-400/40 hover:bg-emerald-400/15 hover:text-emerald-200 focus-visible:outline-2 focus-visible:outline-emerald-400 "><svg
+                viewBox="0 0 24 24" fill="currentColor" class="h-[19px] w-[19px]" aria-hidden="true">
+                <path
+                  d="M12 .7a11.3 11.3 0 0 0-3.58 22c.57.11.77-.25.77-.55v-2.13c-3.15.68-3.81-1.34-3.81-1.34-.52-1.31-1.25-1.66-1.25-1.66-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.74 2.63 1.24 3.27.95.1-.73.39-1.23.72-1.51-2.51-.28-5.14-1.25-5.14-5.59 0-1.24.44-2.25 1.16-3.03-.12-.29-.51-1.44.11-3 0 0 .94-.3 3.08 1.16a10.7 10.7 0 0 1 5.62 0c2.14-1.46 3.09-1.16 3.09-1.16.61 1.56.22 2.71.1 3 .73.78 1.17 1.79 1.17 3.03 0 4.35-2.64 5.31-5.16 5.59.4.35.77 1.05.77 2.11v3.13c0 .3.2.66.77.54A11.3 11.3 0 0 0 12 .7Z" />
+              </svg></a>
+            <a href="https://www.linkedin.com/in/carloshenriquerodrigues" target="_blank" rel="noopener noreferrer"
+              aria-label="LinkedIn" title="LinkedIn"
+              class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/8 text-slate-300 transition hover:-translate-y-0.5 hover:border-emerald-400/40 hover:bg-emerald-400/15 hover:text-emerald-200 focus-visible:outline-2 focus-visible:outline-emerald-400 "><svg
+                viewBox="0 0 24 24" fill="currentColor" class="h-[18px] w-[18px]" aria-hidden="true">
+                <path
+                  d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.94v5.666H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.603 0 4.267 2.372 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 .003-4.124 2.062 2.062 0 0 1-.003 4.124zM6.89 20.452H3.78V9h3.11z" />
+              </svg></a>
+            <a href="mailto:SEU-EMAIL@EXEMPLO.COM" aria-label="Enviar e-mail" title="Enviar e-mail"
+              class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/8 text-slate-300 transition hover:-translate-y-0.5 hover:border-emerald-400/40 hover:bg-emerald-400/15 hover:text-emerald-200 focus-visible:outline-2 focus-visible:outline-emerald-400 "><svg
+                class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+              </svg></a>
+            <a href="https://carloshenriquers.com.br" target="_blank" rel="noopener noreferrer" aria-label="Portfólio"
+              title="Portfólio"
+              class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/8 text-slate-300 transition hover:-translate-y-0.5 hover:border-emerald-400/40 hover:bg-emerald-400/15 hover:text-emerald-200 focus-visible:outline-2 focus-visible:outline-emerald-400 "><svg
+                class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3c-3 3.3-3 14.7 0 18M12 3c3 3.3 3 14.7 0 18" />
+              </svg></a>
           </div>
-          <div id="eventDuration" class="informacao aviso" role="status"><span id="eventDurationText">Informe os horários para calcular a duração.</span></div>
-          <div class="form-acoes"><button type="reset" class="btn btn-claro">Limpar</button><button id="submitEventBtn" type="submit" class="btn btn-primario">Salvar ocorrência</button></div>
-        </form>
-      </article>
-      <article class="cartao sem-padding">
-        <div class="cartao-titulo"><div><h2>Últimas ocorrências cadastradas</h2></div></div>
-        <div id="recentEvents"></div>
-      </article>
-    </section>
-
-    <section id="results" class="pagina escondido">
-      <article class="cartao sem-padding">
-        <div class="cartao-titulo">
-          <div>
-            <h2>Produção diária</h2>
-            <p>Informe a meta oficial e o valor realizado de cada indicador.</p>
-            <div class="informacao">Referências: Moagem 7.784 t · Etanol 3.343 m³ · Óleo 155,7 t · WDG 1.507 t · Ouro 625 t · Essencial 775 t · Peletizado 17,5 t.</div>
-            <div id="entriesRemoteNotice" class="informacao aviso escondido">
-              Existem dados novos no Firebase. Suas edições foram preservadas.
-              <button id="refreshEntriesBtn" class="btn btn-claro" type="button">Descartar e recarregar</button>
+          <p class="mt-3 text-center text-[10px] text-slate-500">Desenvolvido por Carlos Silva</p>
+        </div>
+      </section>
+    </nav>
+    <div
+      class="flex shrink-0 items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3 text-[10px] font-medium text-slate-500">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg> <span>FS SMT · Controle Diário de Produção</span>
+    </div>
+  </aside>
+  <div class="min-w-0 lg:pl-[272px]">
+    <header class="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-xl">
+      <div
+        class="mx-auto flex min-h-[78px] max-w-[1540px] flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 sm:px-7 2xl:px-10">
+        <div class="flex min-w-0 items-center gap-3">
+          <button id="sidebarOpen" type="button" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false"
+            class="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-600 lg:hidden"><svg
+              class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg></button>
+          <div class="flex items-center gap-3">
+            <div class="hidden size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 sm:grid">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12h4l3-7 4 14 3-7h4" />
+              </svg></div>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-extrabold tracking-tight text-slate-900 sm:text-[15px]">Controle Diário de
+                Produção</p>
+              <p class="mt-0.5 hidden text-[11px] text-slate-500 sm:block">Planta SMT <span
+                  class="px-1 text-slate-300">/</span> Acompanhamento operacional</p>
             </div>
           </div>
         </div>
-        <div class="tabela-area"><table>
-          <thead><tr><th>Indicador</th><th class="direita">Base diária</th><th class="direita">Meta do dia</th><th class="direita">Realizado</th><th class="direita">Aderência</th></tr></thead>
-          <tbody id="entryRows"></tbody>
-        </table></div>
-        <div class="rodape-cartao"><button id="applyReference" type="button" class="btn btn-claro">Preencher metas vazias</button><button id="saveResults" type="button" class="btn btn-primario">Salvar produção do dia</button></div>
-      </article>
-    </section>
-
-    <section id="history" class="pagina escondido">
-      <article class="cartao">
-        <div class="cartao-titulo com-acao"><div><h2>Filtros e exportação</h2></div><span id="totalHistory" class="selo neutro">0 ocorrência(s)</span></div>
-        <div class="form-grid form-filtros">
-          <label>Data inicial<input id="filterFrom" type="date"></label>
-          <label>Data final<input id="filterTo" type="date"></label>
-          <label>Causa<select id="filterCause"><option value="">Todas</option><option>Elétrica</option><option>Mecânica</option><option>Operacional</option><option>Falta de vapor</option></select></label>
+        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+          <div id="syncBadge" class="status-banco aguardando" title="Estado da conexão"><span id="syncDot"
+              class="ponto"></span><span id="syncText">Conectando...</span></div>
+          <label for="day"
+            class="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs font-semibold text-slate-500 md:flex"><svg
+              class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M7 3v4M17 3v4M3 10h18" />
+            </svg><span>Data</span><input id="day" type="date"
+              class="min-w-0 bg-transparent text-xs font-semibold text-slate-700 outline-none" /></label>
+          <input id="dayMobile" type="date" aria-label="Data selecionada"
+            class="min-w-0 max-w-[145px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 md:hidden" />
+          <button id="today" type="button"
+            class="hidden rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 sm:inline-flex">Hoje</button>
+          <button type="button" data-goto="register"
+            class="ml-auto inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-700/15 transition hover:bg-emerald-800 sm:ml-0"><svg
+              class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8M8 12h8" />
+            </svg><span class="hidden sm:inline">Nova redução</span><span class="sm:hidden">Registrar</span></button>
         </div>
-        <div class="form-acoes entre"><button id="exportCsv" type="button" class="btn btn-claro">Exportar CSV</button><button id="clearFilters" type="button" class="btn btn-texto">Limpar filtros</button></div>
-      </article>
-      <div class="duas-colunas">
-        <article class="cartao"><h2>Pareto por quantidade</h2><div id="paretoCount" class="pareto"></div></article>
-        <article class="cartao"><h2>Pareto por duração</h2><div id="paretoTime" class="pareto"></div></article>
       </div>
-      <article class="cartao sem-padding">
-        <div class="cartao-titulo"><div><h2>Banco de eventos</h2></div></div>
-        <div id="historyEvents"></div>
-      </article>
-    </section>
-
-    <section id="settings" class="pagina escondido">
-      <article class="cartao sem-padding">
-        <div class="cartao-titulo"><div><h2>Metas diárias de referência (FCT)</h2><p>Valores usados como base quando não há intervenções.</p></div></div>
-        <div class="tabela-area"><table>
-          <thead><tr><th>Indicador</th><th class="direita">Base diária</th></tr></thead>
-          <tbody id="referenceRows"></tbody>
-        </table></div>
-        <div class="nota">A meta oficial do dia não é calculada automaticamente pelo percentual FCT do mês. WDG foi associado provisoriamente à linha “DDG FS úmido”.</div>
-      </article>
-      <article class="cartao">
-        <h2>Conexão com Firebase</h2>
-        <p>Os registros são sincronizados diretamente com o Firebase Realtime Database.</p>
-        <div id="dbStatusBox" class="informacao" role="status">Aguardando conexão...</div>
-        <p>O acesso depende das regras de segurança do banco de dados.</p>
-      </article>
-    </section>
-  </main>
-
-  <footer>FS SMT · Controle Diário de Produção</footer>
-  <div id="chartTooltip" class="tooltip escondido"></div>
-  <div id="toastContainer" class="toasts" aria-live="polite"></div>
-
-  <div id="modalBackdrop" class="modal-fundo escondido" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    </header>
+    <main class="container conteudo w-full min-w-0">
+      <div class="titulo-pagina relative flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div class="min-w-0">
+          <p class="mb-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-emerald-700">Painel operacional
+            <span class="px-1.5 text-emerald-300">/</span> FS SMT</p>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[27px]" id="pageTitle">Visão geral da
+            operação</h1>
+          <p class="mt-1 text-[13px] leading-relaxed text-slate-500" id="pageSub">Aderência ao Forecast, ocorrências e
+            tendência semanal</p>
+        </div>
+        <div
+          class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-500 shadow-sm">
+          <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-linecap="round"
+            stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 24 24">
+            <rect height="16" rx="2" width="18" x="3" y="5"></rect>
+            <path d="M7 3v4M17 3v4M3 10h18"></path>
+          </svg><small class="font-semibold text-slate-600" id="selectedDateLabel"></small></div>
+      </div>
+      <section class="pagina" id="dashboard">
+        <section aria-label="Visão operacional"
+          class="relative isolate overflow-hidden rounded-[22px] bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-700 p-6 text-white shadow-xl shadow-emerald-900/10 sm:p-7">
+          <div class="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full border border-white/10"></div>
+          <div class="pointer-events-none absolute -right-4 -top-16 size-64 rounded-full border border-white/10"></div>
+          <div class="pointer-events-none absolute right-16 top-14 size-28 rounded-full bg-emerald-200/10 blur-2xl">
+          </div>
+          <div class="relative z-10 flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
+            <div class="max-w-[650px]">
+              <div
+                class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-200/20 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.13em] text-emerald-100">
+                <span class="size-1.5 rounded-full bg-emerald-300"></span> VISÃO DA OPERAÇÃO</div>
+              <h2 class="text-xl font-extrabold leading-tight tracking-tight text-white sm:text-2xl">Tudo o que importa
+                para acompanhar a produção.</h2>
+              <p class="mt-2 max-w-[555px] text-[13px] leading-relaxed text-emerald-50/85">Consulte as metas, visualize
+                as ocorrências e acompanhe os resultados da planta em um só lugar.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-emerald-900 shadow-sm transition hover:bg-emerald-50"
+                data-goto="register" type="button"><svg aria-hidden="true" class="h-5 w-5" fill="none"
+                  stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"
+                  viewbox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M12 8v8M8 12h8"></path>
+                </svg> Registrar ocorrência</button>
+              <button
+                class="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/20"
+                data-goto="results" type="button">Preencher produção <svg aria-hidden="true" class="h-4 w-4" fill="none"
+                  stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"
+                  viewbox="0 0 24 24">
+                  <path d="M5 12h14M13 6l6 6-6 6"></path>
+                </svg></button>
+            </div>
+          </div>
+        </section>
+        <div class="kpis">
+          <article class="cartao kpi group relative overflow-hidden shadow-sm transition-shadow">
+            <div class="mb-4 flex items-center justify-between">
+              <div
+                class="grid size-10 place-items-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-inset ring-current/5">
+                <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                  stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 24 24">
+                  <path d="M10.3 4.2 2.5 18.1A2 2 0 0 0 4.2 21h15.6a2 2 0 0 0 1.7-2.9L13.7 4.2a2 2 0 0 0-3.4 0Z"></path>
+                  <path d="M12 9v4M12 17h.01"></path>
+                </svg></div><span class="text-[9px] font-bold tracking-[0.12em] text-slate-400">OCORRÊNCIAS</span>
+            </div>
+            <h2>Ocorrências no dia</h2>
+            <div class="kpi-valor min-w-0"><strong id="mCount">0</strong><span class="selo neutro" id="mCountDelta">vs.
+                dia anterior</span></div>
+            <p>Reduções registradas na data</p>
+          </article>
+          <article class="cartao kpi group relative overflow-hidden shadow-sm transition-shadow">
+            <div class="mb-4 flex items-center justify-between">
+              <div
+                class="grid size-10 place-items-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-inset ring-current/5">
+                <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                  stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M12 7v5l3 2"></path>
+                </svg></div><span class="text-[9px] font-bold tracking-[0.12em] text-slate-400">TEMPO TOTAL</span>
+            </div>
+            <h2>Duração somada</h2>
+            <div class="kpi-valor min-w-0"><strong id="mDuration">0h00</strong><span class="selo neutro"
+                id="mDurationDelta">vs. dia anterior</span></div>
+            <p>Pode incluir eventos simultâneos</p>
+          </article>
+          <article class="cartao kpi group relative overflow-hidden shadow-sm transition-shadow">
+            <div class="mb-4 flex items-center justify-between">
+              <div
+                class="grid size-10 place-items-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-current/5">
+                <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                  stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 24 24">
+                  <path d="M3 12h4l3-7 4 14 3-7h4"></path>
+                </svg></div><span class="text-[9px] font-bold tracking-[0.12em] text-slate-400">IMPACTO</span>
+            </div>
+            <h2>Com impacto informado</h2>
+            <div class="kpi-valor min-w-0"><strong id="mLoss">0</strong><span class="legenda">quantificados</span></div>
+            <p>Eventos com estimativa de perda</p>
+          </article>
+          <article class="cartao kpi group relative overflow-hidden shadow-sm transition-shadow">
+            <div class="mb-4 flex items-center justify-between">
+              <div
+                class="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-current/5">
+                <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                  stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 24 24">
+                  <path d="m4 12 5 5L20 6"></path>
+                  <circle cx="12" cy="12" r="9"></circle>
+                </svg></div><span class="text-[9px] font-bold tracking-[0.12em] text-slate-400">PREENCHIMENTO</span>
+            </div>
+            <h2>Indicadores preenchidos <span class="selo bom" id="mFilledBadge">0%</span></h2>
+            <div class="kpi-valor min-w-0"><strong id="mFilled">0/7</strong><span class="legenda"
+                id="mAvgAdh">Aguardando</span></div>
+            <div class="progresso"><span id="mFilledBar"></span></div>
+          </article>
+        </div>
+        <div class="mt-1 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-[15px] font-extrabold text-slate-900">Desempenho da operação</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Indicadores de produção e composição das ocorrências</p>
+          </div><span
+            class="hidden rounded-xl border border-slate-200 bg-white p-2 text-emerald-700 sm:inline-flex"><svg
+              aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-linecap="round"
+              stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 24 24">
+              <path d="m3 17 6-6 4 4 8-8"></path>
+              <path d="M15 7h6v6"></path>
+            </svg></span>
+        </div>
+        <div class="duas-colunas colunas-grafico">
+          <article class="cartao shadow-sm transition-shadow">
+            <div class="cartao-titulo">
+              <div>
+                <h2>Aderência ao Forecast por indicador</h2>
+                <p>Linha tracejada = 100% da meta do dia</p>
+              </div>
+              <div class="legenda-cores"><span><i class="quadrado verde"></i>Na meta</span><span><i
+                    class="quadrado amarelo"></i>Abaixo</span></div>
+            </div>
+            <div class="grafico min-w-0" id="adherenceChart"></div>
+          </article>
+          <article class="cartao shadow-sm transition-shadow">
+            <div class="cartao-titulo">
+              <div>
+                <h2>Distribuição por causa</h2>
+                <p id="donutSub">Ocorrências da data</p>
+              </div>
+            </div>
+            <div class="grafico min-w-0" id="donutChart"></div>
+          </article>
+        </div>
+        <div class="mt-1 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-[15px] font-extrabold text-slate-900">Tendências e causas</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Histórico recente e leitura das causas do dia</p>
+          </div><span
+            class="hidden rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700 sm:inline-flex">Últimos
+            7 dias</span>
+        </div>
+        <div class="duas-colunas">
+          <article class="cartao shadow-sm transition-shadow">
+            <div class="cartao-titulo">
+              <div>
+                <h2>Tendência dos últimos 7 dias</h2>
+                <p>Clique numa coluna para mudar a data</p>
+              </div>
+            </div>
+            <div class="grafico min-w-0" id="trendChart"></div>
+          </article>
+          <article class="cartao shadow-sm transition-shadow">
+            <div class="cartao-titulo">
+              <div>
+                <h2>Resumo das causas do dia</h2>
+                <p>Ocorrências por categoria</p>
+              </div>
+            </div>
+            <div id="insights"></div>
+            <div id="bars"></div>
+          </article>
+        </div>
+        <div class="mt-1">
+          <h2 class="text-[15px] font-extrabold text-slate-900">Detalhamento do dia</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Produção realizada e eventos registrados</p>
+        </div>
+        <article class="cartao sem-padding shadow-sm transition-shadow">
+          <div class="cartao-titulo com-acao">
+            <div>
+              <h2>Produção x Forecast diário</h2>
+              <p>Desvio = realizado − meta cadastrada</p>
+            </div>
+            <button class="btn btn-claro" data-goto="results" type="button">Editar produção</button>
+          </div>
+          <div class="tabela-area">
+            <table>
+              <thead>
+                <tr>
+                  <th>Indicador</th>
+                  <th class="direita">Meta diária</th>
+                  <th class="direita">Realizado</th>
+                  <th class="direita">Desvio</th>
+                  <th class="direita">Aderência</th>
+                </tr>
+              </thead>
+              <tbody id="summaryRows"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="cartao sem-padding shadow-sm transition-shadow">
+          <div class="cartao-titulo com-acao">
+            <div>
+              <h2>Eventos da data</h2>
+              <p>Reduções registradas no dia</p>
+            </div>
+            <button class="btn btn-primario" data-goto="register" type="button">+ Registrar</button>
+          </div>
+          <div id="dailyEvents"></div>
+        </article>
+      </section>
+      <section class="pagina escondido" id="register">
+        <div
+          class="flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 text-xs leading-relaxed text-emerald-900">
+          <span class="mt-0.5 text-emerald-700"><svg aria-hidden="true" class="h-5 w-5" fill="none"
+              stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"
+              viewbox="0 0 24 24">
+              <path d="m4 12 5 5L20 6"></path>
+              <circle cx="12" cy="12" r="9"></circle>
+            </svg></span>
+          <p>Registre cada ocorrência separadamente e confira o horário de início e término antes de salvar. Os dados
+            são enviados para o Firebase.</p>
+        </div>
+        <article class="cartao shadow-sm transition-shadow">
+          <div class="cartao-titulo">
+            <div>
+              <h2>Nova ocorrência de redução</h2>
+              <p>Registre um evento por vez, inclusive quando houver várias causas no mesmo dia.</p>
+            </div>
+          </div>
+          <form id="eventForm">
+            <div class="form-grid">
+              <label>Data da ocorrência *<input class="focus:ring-2 focus:ring-emerald-100" id="eDate" required=""
+                  type="date" /></label>
+              <label>Turno *<select class="focus:ring-2 focus:ring-emerald-100" id="eShift" required="">
+                  <option value="">Selecione</option>
+                  <option>Turno 1</option>
+                  <option>Turno 2</option>
+                </select></label>
+              <label>Causa principal *<select class="focus:ring-2 focus:ring-emerald-100" id="eCause" required="">
+                  <option value="">Selecione</option>
+                  <option>Elétrica</option>
+                  <option>Mecânica</option>
+                  <option>Operacional</option>
+                  <option>Falta de vapor</option>
+                </select></label>
+              <label>Início *<input class="focus:ring-2 focus:ring-emerald-100" id="eStart" required=""
+                  type="time" /></label>
+              <label>Término *<input class="focus:ring-2 focus:ring-emerald-100" id="eEnd" required=""
+                  type="time" /></label>
+              <label>Término no dia seguinte?<select class="focus:ring-2 focus:ring-emerald-100" id="eNext">
+                  <option value="no">Não</option>
+                  <option value="yes">Sim</option>
+                </select></label>
+              <label>Indicador afetado *<select class="focus:ring-2 focus:ring-emerald-100" id="eProduct"
+                  required=""></select></label>
+              <label>Impacto estimado (opcional)<input class="focus:ring-2 focus:ring-emerald-100" id="eImpact" min="0"
+                  placeholder="Ex.: 120" step="any" type="number" /></label>
+              <label>Responsável (opcional)<input class="focus:ring-2 focus:ring-emerald-100" id="eOwner"
+                  maxlength="100" placeholder="Nome do líder" /></label>
+              <label class="campo-longo">Descrição / observações *<textarea class="focus:ring-2 focus:ring-emerald-100"
+                  id="eNote" placeholder="Equipamento ou área afetada, o que aconteceu e medidas tomadas" required=""
+                  rows="3"></textarea></label>
+            </div>
+            <div class="informacao aviso" id="eventDuration" role="status"><span id="eventDurationText">Informe os
+                horários para calcular a duração.</span></div>
+            <div class="form-acoes"><button class="btn btn-claro" type="reset">Limpar</button><button
+                class="btn btn-primario" id="submitEventBtn" type="submit">Salvar ocorrência</button></div>
+          </form>
+        </article>
+        <article class="cartao sem-padding shadow-sm transition-shadow">
+          <div class="cartao-titulo">
+            <div>
+              <h2>Últimas ocorrências cadastradas</h2>
+            </div>
+          </div>
+          <div id="recentEvents"></div>
+        </article>
+      </section>
+      <section class="pagina escondido" id="results">
+        <article class="cartao sem-padding shadow-sm transition-shadow">
+          <div class="cartao-titulo">
+            <div>
+              <h2>Produção diária</h2>
+              <p>Informe a meta oficial e o valor realizado de cada indicador.</p>
+              <div class="informacao">Referências: Moagem 7.784 t · Etanol 3.343 m³ · Óleo 155,7 t · WDG 1.507 t · Ouro
+                625 t · Essencial 775 t · Peletizado 17,5 t.</div>
+              <div class="informacao aviso escondido" id="entriesRemoteNotice">
+                Existem dados novos no Firebase. Suas edições foram preservadas.
+                <button class="btn btn-claro" id="refreshEntriesBtn" type="button">Descartar e recarregar</button>
+              </div>
+            </div>
+          </div>
+          <div class="tabela-area">
+            <table>
+              <thead>
+                <tr>
+                  <th>Indicador</th>
+                  <th class="direita">Base diária</th>
+                  <th class="direita">Meta do dia</th>
+                  <th class="direita">Realizado</th>
+                  <th class="direita">Aderência</th>
+                </tr>
+              </thead>
+              <tbody id="entryRows"></tbody>
+            </table>
+          </div>
+          <div class="rodape-cartao"><button class="btn btn-claro" id="applyReference" type="button">Preencher metas
+              vazias</button><button class="btn btn-primario" id="saveResults" type="button">Salvar produção do
+              dia</button></div>
+        </article>
+      </section>
+      <section class="pagina escondido" id="history">
+        <article class="cartao shadow-sm transition-shadow">
+          <div class="cartao-titulo com-acao">
+            <div>
+              <h2>Filtros e exportação</h2>
+            </div><span class="selo neutro" id="totalHistory">0 ocorrência(s)</span>
+          </div>
+          <div class="form-grid form-filtros">
+            <label>Data inicial<input class="focus:ring-2 focus:ring-emerald-100" id="filterFrom" type="date" /></label>
+            <label>Data final<input class="focus:ring-2 focus:ring-emerald-100" id="filterTo" type="date" /></label>
+            <label>Causa<select class="focus:ring-2 focus:ring-emerald-100" id="filterCause">
+                <option value="">Todas</option>
+                <option>Elétrica</option>
+                <option>Mecânica</option>
+                <option>Operacional</option>
+                <option>Falta de vapor</option>
+              </select></label>
+          </div>
+          <div class="form-acoes entre"><button class="btn btn-claro" id="exportCsv" type="button">Exportar
+              CSV</button><button class="btn btn-texto" id="clearFilters" type="button">Limpar filtros</button></div>
+        </article>
+        <div class="duas-colunas">
+          <article class="cartao shadow-sm transition-shadow">
+            <h2>Pareto por quantidade</h2>
+            <div class="pareto" id="paretoCount"></div>
+          </article>
+          <article class="cartao shadow-sm transition-shadow">
+            <h2>Pareto por duração</h2>
+            <div class="pareto" id="paretoTime"></div>
+          </article>
+        </div>
+        <article class="cartao sem-padding shadow-sm transition-shadow">
+          <div class="cartao-titulo">
+            <div>
+              <h2>Banco de eventos</h2>
+            </div>
+          </div>
+          <div id="historyEvents"></div>
+        </article>
+      </section>
+      <section class="pagina escondido" id="settings">
+        <article class="cartao sem-padding shadow-sm transition-shadow">
+          <div class="cartao-titulo">
+            <div>
+              <h2>Metas diárias de referência (FCT)</h2>
+              <p>Valores usados como base quando não há intervenções.</p>
+            </div>
+          </div>
+          <div class="tabela-area">
+            <table>
+              <thead>
+                <tr>
+                  <th>Indicador</th>
+                  <th class="direita">Base diária</th>
+                </tr>
+              </thead>
+              <tbody id="referenceRows"></tbody>
+            </table>
+          </div>
+          <div class="nota">A meta oficial do dia não é calculada automaticamente pelo percentual FCT do mês. WDG foi
+            associado provisoriamente à linha “DDG FS úmido”.</div>
+        </article>
+        <article class="cartao">
+          <div class="flex items-start gap-3">
+            <div class="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><svg
+                aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-linecap="round"
+                stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 24 24">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg></div>
+            <div class="min-w-0">
+              <h2 class="text-[14px] font-extrabold text-slate-900">Conexão com Firebase</h2>
+              <p class="mt-1 text-xs text-slate-500">Os registros são sincronizados pelo Firebase Realtime Database,
+                conforme as regras de acesso.</p>
+            </div>
+          </div>
+          <div class="informacao mt-4" id="dbStatusBox" role="status">Aguardando conexão...</div>
+        </article>
+      </section>
+    </main>
+    <footer class="border-t border-slate-200/60 py-6 text-center text-[11px] text-slate-400">FS SMT <span
+        class="px-2 text-slate-300">·</span> Controle Diário de Produção</footer>
+  </div>
+  <div class="tooltip escondido" id="chartTooltip"></div>
+  <div aria-live="polite" class="toasts" id="toastContainer"></div>
+  <div aria-labelledby="modalTitle" aria-modal="true" class="modal-fundo escondido" id="modalBackdrop" role="dialog">
     <div class="modal">
       <h2 id="modalTitle">Confirmar ação</h2>
       <p id="modalMsg"></p>
-      <div class="form-acoes"><button id="modalCancel" type="button" class="btn btn-claro">Cancelar</button><button id="modalConfirm" type="button" class="btn btn-primario">Confirmar</button></div>
+      <div class="form-acoes"><button class="btn btn-claro" id="modalCancel" type="button">Cancelar</button><button
+          class="btn btn-primario" id="modalConfirm" type="button">Confirmar</button></div>
     </div>
   </div>
-
-
- 
-
-
   <script type="module" src="./src/app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+
+
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css">
+
+<!-- Biblioteca Lenis -->
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
+
 
 
 </body>
+
 </html>
