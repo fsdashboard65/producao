@@ -59,7 +59,7 @@ export class Graficos {
             const centro = esquerda + passo * (indice + 0.5);
             const alturaBarra = item.porcentagem === null
                 ? 4
-                : Math.max(4, base - posicaoY(item.porcentagem));
+                : (4, base - posicaoY(item.porcentagem));
 
             let cor = '#cbd5e1';
             if (item.porcentagem !== null) {
@@ -67,8 +67,11 @@ export class Graficos {
             }
 
             const valor = item.porcentagem === null
-                ? '—'
-                : `${Util.numero(item.porcentagem, 0)}%`;
+    ? '—'
+    : `${Number(item.porcentagem).toLocaleString('pt-BR', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+    })}%`;
             const dica = [
                 item.nome,
                 `Meta: ${Util.numero(item.meta)} ${item.unidade}`,
