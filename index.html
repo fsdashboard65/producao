@@ -206,9 +206,9 @@
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="5" width="18" height="16" rx="2" />
               <path d="M7 3v4M17 3v4M3 10h18" />
-            </svg><span>Data</span><input id="day" type="date"
+            </svg><span>Data</span><input id="day" type="date" required
               class="min-w-0 bg-transparent text-xs font-semibold text-slate-700 outline-none" /></label>
-          <input id="dayMobile" type="date" aria-label="Data selecionada"
+          <input id="dayMobile" required type="date" aria-label="Data selecionada"
             class="min-w-0 max-w-[145px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 md:hidden" />
           <button id="today" type="button"
             class="hidden rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 sm:inline-flex">Hoje</button>
@@ -482,9 +482,9 @@
                 </select></label>
               <label>Indicador afetado *<select class="focus:ring-2 focus:ring-emerald-100" id="eProduct"
                   required=""></select></label>
-              <label>Impacto estimado (opcional)<input class="focus:ring-2 focus:ring-emerald-100" id="eImpact" min="0"
-                  placeholder="Ex.: 120" step="any" type="number" /></label>
-              <label>Responsável (opcional)<input class="focus:ring-2 focus:ring-emerald-100" id="eOwner"
+              <label>Impacto estimado *<input class="focus:ring-2 focus:ring-emerald-100" id="eImpact" min="0"
+                  placeholder="Ex.: 120" step="any" required type="number" /></label>
+              <label>Responsável * <input class="focus:ring-2 focus:ring-emerald-100" id="eOwner" required
                   maxlength="100" placeholder="Nome do líder" /></label>
               <label class="campo-longo">Descrição / observações *<textarea class="focus:ring-2 focus:ring-emerald-100"
                   id="eNote" placeholder="Equipamento ou área afetada, o que aconteceu e medidas tomadas" required=""
@@ -546,8 +546,8 @@
             </div><span class="selo neutro" id="totalHistory">0 ocorrência(s)</span>
           </div>
           <div class="form-grid form-filtros">
-            <label>Data inicial<input class="focus:ring-2 focus:ring-emerald-100" id="filterFrom" type="date" /></label>
-            <label>Data final<input class="focus:ring-2 focus:ring-emerald-100" id="filterTo" type="date" /></label>
+            <label>Data inicial  * <input class="focus:ring-2 focus:ring-emerald-100" id="filterFrom" required type="date" /></label>
+            <label>Data final  * <input class="focus:ring-2 focus:ring-emerald-100" id="filterTo" required type="date" /></label>
             <label>Causa<select class="focus:ring-2 focus:ring-emerald-100" id="filterCause">
                 <option value="">Todas</option>
                 <option>Elétrica</option>
