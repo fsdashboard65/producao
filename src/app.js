@@ -248,12 +248,12 @@ class Ocorrencias {
 
         if (minutos > 0) {
             texto.textContent = `Duração calculada: ${Util.horas(minutos)}`;
-            area.className = 'informacao sucesso';
+        
         } else if (minutos === 0) {
             texto.textContent = 'Os horários são iguais. Informe uma duração maior que zero.';
         } else {
             texto.textContent = 'O término é anterior ao início. Marque que terminou no dia seguinte.';
-            area.className = 'informacao erro';
+           
         }
     }
 
