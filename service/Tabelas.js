@@ -1,60 +1,38 @@
 
 import { Util } from '../utils/Utils.js';
+import { CORES_CAUSA } from '../utils/indicadores.js';
 
-import {
-    INDICADORES,
-    CORES_CAUSA,
-    PAGINAS
-} from '../utils/indicadores.js';
 
-import { Banco } from '../model/database.js';
 
 export class Tabelas {
 
+    static getVALUES = 0
     static vazio(mensagem) {
         return `<div class="vazio">${Util.html(mensagem)}</div>`;
     }
 
-    
-    static barras(lista, mostrarTempo = false) {
 
-        const total = lista.reduce(
-            (soma, item) => soma + item.valor,
-            0
-        );
+    static barras(lista, mostrarTempo = false) {
+        const total = lista.reduce((soma, item) => soma + item.valor, 0);
 
         if (total === 0) {
             return this.vazio('Sem ocorrências para este período.');
         }
 
-        const maior = Math.max(
-            ...lista.map(item => item.valor)
-        );
+        const maior = Math.max(...lista.map(item => item.valor));
 
         const linhas = lista.map(item => {
-
-            const percentual = Math.round(
-                (item.valor / total) * 100
-            );
-
+            const percentual = Math.round((item.valor / total) * 100);
             const largura = (item.valor / maior) * 100;
-
             const cor = CORES_CAUSA[item.nome] || '#059669';
-
-            const valor = mostrarTempo
-                ? Util.horas(item.valor)
-                : item.valor;
+            const valor = mostrarTempo ? Util.horas(item.valor) : item.valor;
 
             return `
                 <div class="linha-barra">
                     <div class="linha-barra-topo">
                         <span>${Util.html(item.nome)}</span>
-                        <span>
-                            ${valor}
-                            <small>(${percentual}%)</small>
-                        </span>
+                        <span>${valor} <small>(${percentual}%)</small></span>
                     </div>
-
                     <div class="barra-fundo">
                         <span style="width:${largura}%;background:${cor}"></span>
                     </div>
@@ -65,7 +43,7 @@ export class Tabelas {
         return `<div class="barras">${linhas.join('')}</div>`;
     }
 
- 
+
     static normalizar(valor) {
         return String(valor ?? '')
             .normalize('NFD')
@@ -75,50 +53,46 @@ export class Tabelas {
             .toLowerCase();
     }
 
-   
     static converterNumero(valor) {
-
         if (typeof valor === 'number') {
             return Number.isFinite(valor) ? valor : 0;
         }
 
-        const texto = String(valor ?? '0')
-            .trim()
-            .replace(/\s/g, '');
-
-        const convertido = texto.includes(',')
-            ? Number(
-                texto.replace(/\./g, '').replace(',', '.')
-            )
+        const texto = String(valor ?? '0').trim().replace(/\s/g, '');
+        const numero = texto.includes(',')
+            ? Number(texto.replace(/\./g, '').replace(',', '.'))
             : Number(texto);
 
-        return Number.isFinite(convertido)
-            ? convertido
-            : 0;
+        return Number.isFinite(numero) ? numero : 0;
     }
 
- 
-    static agruparOcorrencias(eventos) {
 
+    static adicionarUnico(lista, valor) {
+        const texto = String(valor ?? '').trim();
+
+        if (!texto) return;
+
+        const existe = lista.some(
+            item => this.normalizar(item) === this.normalizar(texto)
+        );
+
+        if (!existe) lista.push(texto);
+    }
+
+
+    static agruparOcorrencias(eventos) {
         const grupos = new Map();
 
         for (const evento of eventos) {
-
-            // Clave de agrupación
             const chave = JSON.stringify([
-                this.normalizar(evento.date),
-                this.normalizar(evento.shift),
-                this.normalizar(evento.cause),
-                this.normalizar(evento.start),
-                this.normalizar(evento.end)
-            ]);
-
-            const impacto = this.converterNumero(
-                evento.impact
-            );
+                evento.date,
+                evento.shift,
+                evento.cause,
+                evento.start,
+                evento.end
+            ].map(valor => this.normalizar(valor)));
 
             if (!grupos.has(chave)) {
-
                 grupos.set(chave, {
                     ...evento,
                     impact: 0,
@@ -130,210 +104,137 @@ export class Tabelas {
             }
 
             const grupo = grupos.get(chave);
-
-         
-            grupo.impact += impacto;
-
-         
-            const indicador = String(
-                evento.product ?? ''
-            ).trim();
-
-            if (indicador) {
-
-                const existente = grupo.indicadores.some(
-                    item =>
-                        this.normalizar(item) ===
-                        this.normalizar(indicador)
-                );
-
-                if (!existente) {
-                    grupo.indicadores.push(indicador);
-                }
-            }
-
-         
-            if (evento.id != null) {
-                if (!grupo.ids.includes(evento.id)) {
-                    grupo.ids.push(evento.id);
-                }
-            }
-
-       
-            const observacao = String(
-                evento.note ?? ''
-            ).trim();
-
-            if (observacao) {
-
-                const existe = grupo.observacoes.some(
-                    item =>
-                        this.normalizar(item) ===
-                        this.normalizar(observacao)
-                );
-
-                if (!existe) {
-                    grupo.observacoes.push(observacao);
-                }
-            }
-
-        
-            const responsavel = String(
-                evento.owner ?? ''
-            ).trim();
-
-            if (responsavel) {
-
-                const existe = grupo.responsaveis.some(
-                    item =>
-                        this.normalizar(item) ===
-                        this.normalizar(responsavel)
-                );
-
-                if (!existe) {
-                    grupo.responsaveis.push(responsavel);
-                }
-            }
-
           
+            
+
+            grupo.impact += this.converterNumero(evento.impact);
+
+
+
+            this.adicionarUnico(grupo.indicadores, evento.product);
+            this.adicionarUnico(grupo.observacoes, evento.note);
+            this.adicionarUnico(grupo.responsaveis, evento.owner);
+
+            if (evento.id != null && !grupo.ids.includes(evento.id)) {
+                grupo.ids.push(evento.id);
+            }
+
             if (evento.next === 'yes') {
                 grupo.next = 'yes';
             }
         }
 
-        return [...grupos.values()].map(grupo => ({
 
+        const data = [...grupos.values()].map(grupo => ({
             ...grupo,
-
             product: grupo.indicadores.join(', '),
-
             note: grupo.observacoes.join(' | '),
-
             owner: grupo.responsaveis.join(', '),
-
             quantidadeRegistros: grupo.ids.length
-
         }));
+
+      
+
+        
+
+        return data
     }
 
-   
+
+    static botaoExcluir(evento, permitirExcluir) {
+        if (!permitirExcluir) return '';
+
+        const agrupado = evento.ids?.length > 1;
+      
+        
+
+        if (agrupado) {
+            return `
+                <td>
+                    <button class="btn btn-perigo" type="button" disabled
+                        title="Esta ocorrência reúne vários registros. Exclua os registros individualmente.">
+                        Agrupado
+                    </button>
+                </td>
+            `;
+        }
+
+        return `
+            <td>
+                <button class="btn btn-perigo" type="button"
+                    data-del="${Util.html(evento.id)}">
+                    Excluir
+                </button>
+            </td>
+        `;
+    }
+
 
     static linhaOcorrencia(evento, permitirExcluir = false) {
+        const cor = CORES_CAUSA[evento.cause] || '#475569';
+        const diaSeguinte = evento.next === 'yes' ? ' (+1d)' : '';
+        const lengthCountsItens = evento.ids?.length
+        
+        document.getElementById(`mCount`).textContent = lengthCountsItens
 
-        const cor =
-            CORES_CAUSA[evento.cause] || '#475569';
+        
+        document.getElementById(`graficShow`).textContent = lengthCountsItens
+    
+        
+        
+       
 
-        const diaSeguinte = evento.next === 'yes'
-            ? ' (+1d)'
-            : '';
+      
+        
+        
+        
 
         const responsavel = evento.owner
             ? `<br><small>Registro: ${Util.html(evento.owner)}</small>`
             : '';
 
-      
-        const variosRegistros =
-            Array.isArray(evento.ids) &&
-            evento.ids.length > 1;
-
-        const botaoExcluir = permitirExcluir
-            ? variosRegistros
-                ? `
-                    <td>
-                        <button
-                            class="btn btn-perigo"
-                            type="button"
-                            disabled
-                            title="Esta ocorrência reúne vários registros. Exclua os registros individualmente."
-                        >
-                            Agrupado
-                        </button>
-                    </td>
-                `
-                : `
-                    <td>
-                        <button
-                            class="btn btn-perigo"
-                            type="button"
-                            data-del="${Util.html(evento.id)}"
-                        >
-                            Excluir
-                        </button>
-                    </td>
-                `
-            : '';
-
+          
         return `
             <tr>
-                <td class="numero">
-                    ${Util.dataBR(evento.date)}
-                </td>
-
+                <td class="numero">${Util.dataBR(evento.date)}</td>
+                <td>${Util.html(evento.shift)}</td>
                 <td>
-                    ${Util.html(evento.shift)}
-                </td>
-
-                <td>
-                    <span
-                        class="nome-causa"
-                        style="color:${cor}"
-                    >
+                    <span class="nome-causa" style="color:${cor}">
                         ${Util.html(evento.cause)}
                     </span>
                 </td>
-
                 <td class="numero">
                     ${Util.html(evento.start)}–${Util.html(evento.end)}${diaSeguinte}
                 </td>
-
                 <td class="numero">
-                    <strong>
-                        ${Util.horas(Util.duracao(evento))}
-                    </strong>
+                    <strong>${Util.horas(Util.duracao(evento))}</strong>
                 </td>
-
-                <td>
-                    ${Util.html(evento.product)}
-                </td>
-
-                <td class="direita numero">
-                    ${Util.numero(evento.impact)}
-                </td>
-
-                <td>
-                    ${Util.html(evento.note)}
-                    ${responsavel}
-                </td>
-
-                ${botaoExcluir}
+                <td>${Util.html(evento.product)}</td>
+                <td class="direita numero">${Util.numero(evento.impact)}</td>
+                <td>${Util.html(evento.note)}${responsavel}</td>
+                ${this.botaoExcluir(evento, permitirExcluir)}
             </tr>
         `;
     }
 
-  
-    static ocorrencias(eventos, permitirExcluir = false) {
 
+    static ocorrencias(eventos, permitirExcluir = false) {
         if (!Array.isArray(eventos) || !eventos.length) {
-            return this.vazio(
-                'Nenhuma redução registrada.'
-            );
+            return this.vazio('Nenhuma redução registrada.');
         }
 
-     
-        const eventosAgrupados =
-            this.agruparOcorrencias(eventos);
-
-        const colunaAcao = permitirExcluir
-            ? '<th>Ação</th>'
-            : '';
-
-        const linhas = eventosAgrupados.map(
-            evento =>
-                this.linhaOcorrencia(
-                    evento,
-                    permitirExcluir
-                )
+        const agrupados = this.agruparOcorrencias(eventos);
+        const linhas = agrupados.map(evento =>
+            this.linhaOcorrencia(evento, permitirExcluir)
         );
+      
+     
+        
+
+
+
+
+        const colunaAcao = permitirExcluir ? '<th>Ação</th>' : '';
 
         return `
             <div class="tabela-area">
@@ -351,10 +252,7 @@ export class Tabelas {
                             ${colunaAcao}
                         </tr>
                     </thead>
-
-                    <tbody>
-                        ${linhas.join('')}
-                    </tbody>
+                    <tbody>${linhas.join('')}</tbody>
                 </table>
             </div>
         `;

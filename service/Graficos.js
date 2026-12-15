@@ -4,7 +4,7 @@
 import { Tabelas } from '../service/Tabelas.js';
 import { Util } from '../utils/Utils.js';
 import { Banco } from '../model/database.js';
-console.log(Banco.dados.events);
+
 import {
     INDICADORES, CORES_CAUSA, PAGINAS
 } from '../utils/indicadores.js';
@@ -106,6 +106,8 @@ export class Graficos {
     static rosca(contagens) {
         const area = document.getElementById('donutChart');
         const total = contagens.reduce((soma, item) => soma + item.valor, 0);
+        console.log(total);
+        
 
         document.getElementById('donutSub').textContent = total
             ? `${total} ocorrência(s) na data`
@@ -155,6 +157,7 @@ export class Graficos {
             `;
         });
 
+        //aqui
         area.innerHTML = `
             <div class="grafico-rosca">
                 <svg viewBox="0 0 170 170" role="img"
@@ -163,7 +166,7 @@ export class Graficos {
                         fill="none" stroke="#f1f5f9" stroke-width="20"/>
                     ${circulos}
                     <text x="85" y="82" text-anchor="middle"
-                        font-size="26" font-weight="700" fill="#172235">${total}</text>
+                        font-size="26" font-weight="700" fill="#172235"id="graficShow"></text>
                     <text x="85" y="101" text-anchor="middle"
                         font-size="11" fill="#64748b">Eventos</text>
                 </svg>
