@@ -184,11 +184,6 @@ export class Tabelas {
         
        
 
-      
-        
-        
-        
-
         const responsavel = evento.owner
             ? `<br><small>Registro: ${Util.html(evento.owner)}</small>`
             : '';
