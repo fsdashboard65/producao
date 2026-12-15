@@ -212,7 +212,7 @@ class Producao {
 
 class Ocorrencias {
     static montarRegistro() {
-        // Mantém os nomes dos campos para não mudar o formato dos dados salvos.
+    
         return {
             id: Util.novoId(),
             date: document.getElementById('eDate').value,
@@ -563,7 +563,7 @@ class App {
             return false;
         }
 
-        // Voltar ao mesmo dia não pode apagar edições não salvas.
+      
         if (novaData === this.dia) {
             this.sincronizarCamposData();
             return true;
@@ -737,6 +737,6 @@ class App {
 }
 
 
-// Inicialização
+
 
 App.iniciar();

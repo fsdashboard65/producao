@@ -4,6 +4,7 @@
 import { Tabelas } from '../service/Tabelas.js';
 import { Util } from '../utils/Utils.js';
 import { Banco } from '../model/database.js';
+console.log(Banco.dados.events);
 import {
     INDICADORES, CORES_CAUSA, PAGINAS
 } from '../utils/indicadores.js';
