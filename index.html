@@ -480,10 +480,17 @@
                   <option value="no">Não</option>
                   <option value="yes">Sim</option>
                 </select></label>
-              <label>Indicador afetado *<select class="focus:ring-2 focus:ring-emerald-100" id="eProduct"
-                  required=""></select></label>
-              <label>Impacto estimado *<input class="focus:ring-2 focus:ring-emerald-100" id="eImpact" min="0"
-                  placeholder="Ex.: 120" step="any" required type="number" /></label>
+              <fieldset class="campo-longo selecao-indicadores">
+                <legend>Indicadores afetados *</legend>
+                <div class="selecao-cabecalho">
+                  <label class="selecao-check">
+                    <input type="checkbox" id="eProductTodos">
+                    <span>Selecionar todos</span>
+                  </label>
+                  <span id="eProductContador" aria-live="polite">0 selecionados</span>
+                </div>
+                <div id="eProduct" class="selecao-lista"></div>
+              </fieldset>
               <label>Responsável * <input class="focus:ring-2 focus:ring-emerald-100" id="eOwner" required
                   maxlength="100" placeholder="Nome do líder" /></label>
               <label class="campo-longo">Descrição / observações *<textarea class="focus:ring-2 focus:ring-emerald-100"
@@ -548,13 +555,34 @@
           <div class="form-grid form-filtros">
             <label>Data inicial  * <input class="focus:ring-2 focus:ring-emerald-100" id="filterFrom" required type="date" /></label>
             <label>Data final  * <input class="focus:ring-2 focus:ring-emerald-100" id="filterTo" required type="date" /></label>
-            <label>Causa<select class="focus:ring-2 focus:ring-emerald-100" id="filterCause">
-                <option value="">Todas</option>
-                <option>Elétrica</option>
-                <option>Mecânica</option>
-                <option>Operacional</option>
-                <option>Falta de vapor</option>
-              </select></label>
+            <label>Causa</label>
+
+            <div class="flex flex-col gap-2">
+                <label>
+                    <input type="radio" name="filterCause" value="" checked>
+                    Todas
+                </label>
+            
+                <label>
+                    <input type="radio" name="filterCause" value="Elétrica">
+                    Elétrica
+                </label>
+            
+                <label>
+                    <input type="radio" name="filterCause" value="Mecânica">
+                    Mecânica
+                </label>
+            
+                <label>
+                    <input type="radio" name="filterCause" value="Operacional">
+                    Operacional
+                </label>
+            
+                <label>
+                    <input type="radio" name="filterCause" value="Falta de vapor">
+                    Falta de vapor
+                </label>
+            </div>
           </div>
           <div class="form-acoes entre"><button class="btn btn-claro" id="exportCsv" type="button">Exportar
               CSV</button><button class="btn btn-texto" id="clearFilters" type="button">Limpar filtros</button></div>
@@ -608,7 +636,11 @@
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
                 <path d="m9 12 2 2 4-4"></path>
               </svg></div>
-           
+            <div class="min-w-0">
+              <h2 class="text-[14px] font-extrabold text-slate-900">Conexão com Firebase</h2>
+              <p class="mt-1 text-xs text-slate-500">Os registros são sincronizados pelo Firebase Realtime Database,
+                conforme as regras de acesso.</p>
+            </div>
           </div>
           <div class="informacao mt-4" id="dbStatusBox" role="status">Aguardando conexão...</div>
         </article>

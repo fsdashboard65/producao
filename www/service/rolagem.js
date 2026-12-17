@@ -1,4 +1,3 @@
-
 export class Rolagem {
     static instancia = null;
 
@@ -18,6 +17,3 @@ export class Rolagem {
         });
     }
 }
-
-
-

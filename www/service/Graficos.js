@@ -1,12 +1,8 @@
-
-
-
 import { Tabelas } from '../service/Tabelas.js';
 import { Util } from '../utils/Utils.js';
-import { Banco } from '../model/database.js';
 
 import {
-    INDICADORES, CORES_CAUSA, PAGINAS
+    INDICADORES, CORES_CAUSA
 } from '../utils/indicadores.js';
 export class Graficos {
     static dicas(area) {
@@ -60,7 +56,7 @@ export class Graficos {
             const centro = esquerda + passo * (indice + 0.5);
             const alturaBarra = item.porcentagem === null
                 ? 4
-                : (4, base - posicaoY(item.porcentagem));
+                : base - posicaoY(item.porcentagem);
 
             let cor = '#cbd5e1';
             if (item.porcentagem !== null) {
@@ -68,11 +64,8 @@ export class Graficos {
             }
 
             const valor = item.porcentagem === null
-    ? '—'
-    : `${Number(item.porcentagem).toLocaleString('pt-BR', {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1
-    })}%`;
+                ? '—'
+                : `${Util.numero(item.porcentagem)}%`;
             const dica = [
                 item.nome,
                 `Meta: ${Util.numero(item.meta)} ${item.unidade}`,
@@ -106,8 +99,6 @@ export class Graficos {
     static rosca(contagens) {
         const area = document.getElementById('donutChart');
         const total = contagens.reduce((soma, item) => soma + item.valor, 0);
-        console.log(total);
-        
 
         document.getElementById('donutSub').textContent = total
             ? `${total} ocorrência(s) na data`
@@ -166,7 +157,7 @@ export class Graficos {
                         fill="none" stroke="#f1f5f9" stroke-width="20"/>
                     ${circulos}
                     <text x="85" y="82" text-anchor="middle"
-                        font-size="26" font-weight="700" fill="#172235"id="graficShow"></text>
+                        font-size="26" font-weight="700" fill="#172235">${total}</text>
                     <text x="85" y="101" text-anchor="middle"
                         font-size="11" fill="#64748b">Eventos</text>
                 </svg>
@@ -175,24 +166,8 @@ export class Graficos {
         `;
     }
 
-    static tendencia(data) {
+    static tendencia(data, dados, aoMudarData) {
         const area = document.getElementById('trendChart');
-        const dias = [];
-
-        for (let i = -6; i <= 0; i++) {
-            dias.push(Util.mudarDia(data, i));
-        }
-
-        const dados = dias.map(dia => {
-            const eventos = Banco.dados.events.filter(evento => evento.date === dia);
-
-            return {
-                dia,
-                quantidade: eventos.length,
-                tempo: Util.somarDuracoes(eventos)
-            };
-        });
-
         const maior = Math.max(3, ...dados.map(item => item.quantidade));
         const base = 160;
         const passo = 63;
@@ -241,12 +216,8 @@ export class Graficos {
         area.querySelectorAll('[data-day]').forEach(coluna => {
             coluna.onclick = () => {
                 document.getElementById('chartTooltip').classList.add('escondido');
-                App.mudarData(coluna.dataset.day);
+                aoMudarData(coluna.dataset.day);
             };
         });
     }
 }
-
-
-
-

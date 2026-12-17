@@ -1,0 +1,148 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Eventos } from '../service/Eventos.js';
+import { Tabelas } from '../service/Tabelas.js';
+import { Util } from '../utils/Utils.js';
+import { Banco } from '../model/database.js';
+
+const data = '2026-12-11';
+const base = {
+    date: data, shift: 'Turno 1', cause: 'Falta de vapor',
+    start: '00:00', end: '22:40', next: 'no',
+    owner: 'Teste', note: 'Parada'
+};
+const registros = [
+    { ...base, id: 'a', product: 'Etanol Anidro Total', impact: '88,0' },
+    { ...base, id: 'b', product: 'Moagem', impact: '824,3' },
+    { ...base, id: 'c', product: 'Ouro', impact: 208 },
+    { ...base, id: 'd', product: 'Essencial', impact: '48,0', note: 'Outra nota' }
+];
+
+test('agrupa quatro indicadores sem modificar os registros originais', () => {
+    const original = structuredClone(registros);
+    const grupos = Eventos.agruparOcorrencias(registros);
+    assert.equal(grupos.length, 1);
+    assert.equal(grupos[0].impact, 1168.3);
+    assert.equal(grupos[0].ids.length, 4);
+    assert.equal(grupos[0].product, 'Etanol Anidro Total, Moagem, Ouro, Essencial');
+    assert.equal(grupos[0].note, 'Parada | Outra nota');
+    assert.equal(Util.somarDuracoes(grupos), 1360);
+    assert.deepEqual(registros, original);
+});
+
+test('normaliza textos e distingue datas e horários diferentes', () => {
+    const eventos = [
+        { ...base, id: 'a', cause: 'ELÉTRICA', impact: '1.234,5' },
+        { ...base, id: 'b', cause: ' eletrica  ', impact: 1 },
+        { ...base, id: 'c', cause: 'Elétrica', end: '21:00', impact: 10 },
+        { ...base, id: 'd', cause: 'Elétrica', date: '2026-12-12', impact: 0 }
+    ];
+    const grupos = Eventos.agruparOcorrencias(eventos);
+    assert.equal(grupos.length, 3);
+    assert.equal(grupos[0].impact, 1235.5);
+    assert.equal(Eventos.filtrar(eventos, data, data, 'Elétrica').length, 3);
+    assert.equal(Eventos.totaisPorCausa(grupos).find(item => item.nome === 'Elétrica').valor, 3);
+});
+
+test('renderiza uma única linha com impacto total, sem alterar o DOM', () => {
+    const html = Tabelas.ocorrencias(Eventos.agruparOcorrencias(registros), true);
+    assert.equal((html.match(/<tr>/g) || []).length, 2); // cabeçalho + ocorrência
+    assert.match(html, /1\.168,3/);
+    assert.match(html, /22h40/);
+    assert.match(html, /disabled/);
+    assert.doesNotMatch(html, /data-del=/);
+    assert.match(Tabelas.ocorrencias([]), /Nenhuma redução/);
+    assert.match(Tabelas.ocorrencias(Eventos.agruparOcorrencias([registros[0]]), true), /data-del="a"/);
+});
+
+test('tendência usa ocorrências agrupadas e não duplica a duração', () => {
+    const dados = Eventos.tendencia(Eventos.agruparOcorrencias(registros), data);
+    assert.equal(dados.length, 7);
+    assert.deepEqual(dados.at(-1), { dia: data, quantidade: 1, tempo: 1360 });
+    assert.equal(dados[0].quantidade, 0);
+});
+
+test('inicialização, filtro, atualização remota, gráfico e navegação com DOM e Firebase simulados', async () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const criar = () => ({
+        value: '', checked: false, textContent: '', innerHTML: '', style: {},
+        dataset: {}, classList: { add() {}, remove() {}, toggle() {} },
+        addEventListener() {}, setAttribute() {}, querySelectorAll() { return []; }
+    });
+    const elementos = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(m => [m[1], criar()]));
+    const radios = [...html.matchAll(/name="filterCause" value="([^"]*)"/g)].map(m => ({
+        ...criar(), value: m[1], checked: m[1] === ''
+    }));
+    const coluna = { ...criar(), dataset: { day: data } };
+    elementos.get('trendChart').querySelectorAll = seletor => seletor === '[data-day]' ? [coluna] : [];
+    globalThis.document = {
+        getElementById(id) {
+            assert.ok(elementos.has(id), `ID ausente no HTML: ${id}`);
+            return elementos.get(id);
+        },
+        querySelectorAll(seletor) {
+            return seletor === '[name="filterCause"]' ? radios : [];
+        },
+        querySelector(seletor) {
+            if (seletor === '[name="filterCause"]:checked') return radios.find(radio => radio.checked);
+            if (seletor === '[name="filterCause"][value=""]') return radios[0];
+            throw new Error(`Seletor inesperado: ${seletor}`);
+        },
+        addEventListener() {}
+    };
+    globalThis.window = { matchMedia: () => ({ matches: false }) };
+    const assinaturas = new Map();
+    const db = {
+        ref(caminho) {
+            return {
+                on(evento, callback) {
+                    assert.equal(evento, 'value');
+                    assert.ok(!assinaturas.has(caminho), 'não deve haver ouvintes duplicados');
+                    assinaturas.set(caminho, callback);
+                }
+            };
+        }
+    };
+    globalThis.firebase = { apps: [{}], database: () => db };
+
+    try {
+        const { App } = await import('../src/app.js');
+        const { Navegacao } = await import('../controller/Navegacao.js');
+        const { Historico } = await import('../controller/Historico.js');
+        assert.equal(assinaturas.size, 2);
+        assert.equal(typeof Banco.aoAtualizar, 'function');
+        assinaturas.get('.info/connected')({ val: () => true });
+        assert.equal(elementos.get('syncText').textContent, 'Conectado');
+        assinaturas.get(Banco.configuracao.DB_ROOT)({
+            val: () => ({ events: Object.fromEntries(registros.map(r => [r.id, r])), production: {} })
+        });
+
+        await Navegacao.mudarData(data);
+        assert.equal(elementos.get('mCount').textContent, 1);
+        assert.equal(elementos.get('mDuration').textContent, '22h40');
+        assert.match(elementos.get('donutChart').innerHTML, />1<\/text>/);
+        assert.match(elementos.get('dailyEvents').innerHTML, /1\.168,3/);
+        assert.equal(elementos.get('totalHistory').textContent, '1 ocorrência(s)');
+
+        radios.forEach(radio => { radio.checked = radio.value === 'Elétrica'; });
+        radios.find(radio => radio.checked).onchange();
+        assert.equal(elementos.get('totalHistory').textContent, '0 ocorrência(s)');
+        assert.equal(elementos.get('mCount').textContent, 1); // histórico não sobrescreve KPI
+
+        Historico.limparFiltros();
+        assert.equal(elementos.get('totalHistory').textContent, '1 ocorrência(s)');
+        await Navegacao.mudarData('2026-12-12');
+        assert.equal(elementos.get('mCount').textContent, 0);
+        await coluna.onclick();
+        assert.equal(Navegacao.dia, data);
+        assert.equal(elementos.get('mCount').textContent, 1);
+
+        App.atualizar();
+        assert.equal(assinaturas.size, 2);
+    } finally {
+        delete globalThis.document;
+        delete globalThis.window;
+        delete globalThis.firebase;
+    }
+});

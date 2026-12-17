@@ -1,16 +1,20 @@
-
 import { Util } from '../utils/Utils.js';
 import { CORES_CAUSA } from '../utils/indicadores.js';
 
-
-
 export class Tabelas {
 
-    static getVALUES = 0
+    static selo(porcentagem) {
+        if (porcentagem === null) {
+            return '<span class="valor-neutro">—</span>';
+        }
+
+        const classe = porcentagem >= 100 ? 'bom' : 'ruim';
+        return `<span class="selo ${classe}">${Util.numero(porcentagem)}%</span>`;
+    }
+
     static vazio(mensagem) {
         return `<div class="vazio">${Util.html(mensagem)}</div>`;
     }
-
 
     static barras(lista, mostrarTempo = false) {
         const total = lista.reduce((soma, item) => soma + item.valor, 0);
@@ -43,110 +47,10 @@ export class Tabelas {
         return `<div class="barras">${linhas.join('')}</div>`;
     }
 
-
-    static normalizar(valor) {
-        return String(valor ?? '')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .toLowerCase();
-    }
-
-    static converterNumero(valor) {
-        if (typeof valor === 'number') {
-            return Number.isFinite(valor) ? valor : 0;
-        }
-
-        const texto = String(valor ?? '0').trim().replace(/\s/g, '');
-        const numero = texto.includes(',')
-            ? Number(texto.replace(/\./g, '').replace(',', '.'))
-            : Number(texto);
-
-        return Number.isFinite(numero) ? numero : 0;
-    }
-
-
-    static adicionarUnico(lista, valor) {
-        const texto = String(valor ?? '').trim();
-
-        if (!texto) return;
-
-        const existe = lista.some(
-            item => this.normalizar(item) === this.normalizar(texto)
-        );
-
-        if (!existe) lista.push(texto);
-    }
-
-
-    static agruparOcorrencias(eventos) {
-        const grupos = new Map();
-
-        for (const evento of eventos) {
-            const chave = JSON.stringify([
-                evento.date,
-                evento.shift,
-                evento.cause,
-                evento.start,
-                evento.end
-            ].map(valor => this.normalizar(valor)));
-
-            if (!grupos.has(chave)) {
-                grupos.set(chave, {
-                    ...evento,
-                    impact: 0,
-                    indicadores: [],
-                    ids: [],
-                    observacoes: [],
-                    responsaveis: []
-                });
-            }
-
-            const grupo = grupos.get(chave);
-          
-            
-
-            grupo.impact += this.converterNumero(evento.impact);
-
-
-
-            this.adicionarUnico(grupo.indicadores, evento.product);
-            this.adicionarUnico(grupo.observacoes, evento.note);
-            this.adicionarUnico(grupo.responsaveis, evento.owner);
-
-            if (evento.id != null && !grupo.ids.includes(evento.id)) {
-                grupo.ids.push(evento.id);
-            }
-
-            if (evento.next === 'yes') {
-                grupo.next = 'yes';
-            }
-        }
-
-
-        const data = [...grupos.values()].map(grupo => ({
-            ...grupo,
-            product: grupo.indicadores.join(', '),
-            note: grupo.observacoes.join(' | '),
-            owner: grupo.responsaveis.join(', '),
-            quantidadeRegistros: grupo.ids.length
-        }));
-
-      
-
-        
-
-        return data
-    }
-
-
     static botaoExcluir(evento, permitirExcluir) {
         if (!permitirExcluir) return '';
 
         const agrupado = evento.ids?.length > 1;
-      
-        
 
         if (agrupado) {
             return `
@@ -169,26 +73,13 @@ export class Tabelas {
         `;
     }
 
-
     static linhaOcorrencia(evento, permitirExcluir = false) {
         const cor = CORES_CAUSA[evento.cause] || '#475569';
         const diaSeguinte = evento.next === 'yes' ? ' (+1d)' : '';
-        const lengthCountsItens = evento.ids?.length
-        
-        document.getElementById(`mCount`).textContent = lengthCountsItens
-
-        
-        document.getElementById(`graficShow`).textContent = lengthCountsItens
-    
-        
-        
-       
-
         const responsavel = evento.owner
             ? `<br><small>Registro: ${Util.html(evento.owner)}</small>`
             : '';
 
-          
         return `
             <tr>
                 <td class="numero">${Util.dataBR(evento.date)}</td>
@@ -212,22 +103,14 @@ export class Tabelas {
         `;
     }
 
-
     static ocorrencias(eventos, permitirExcluir = false) {
         if (!Array.isArray(eventos) || !eventos.length) {
             return this.vazio('Nenhuma redução registrada.');
         }
 
-        const agrupados = this.agruparOcorrencias(eventos);
-        const linhas = agrupados.map(evento =>
+        const linhas = eventos.map(evento =>
             this.linhaOcorrencia(evento, permitirExcluir)
         );
-      
-     
-        
-
-
-
 
         const colunaAcao = permitirExcluir ? '<th>Ação</th>' : '';
 

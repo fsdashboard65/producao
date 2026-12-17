@@ -10,10 +10,8 @@ function database() {
     };
 }
 
-
 export class Banco {
     static configuracao = database();
-    
 
     static dados = {
         events: [],
@@ -47,35 +45,14 @@ export class Banco {
     }
 
     static status(tipo, titulo, detalhe) {
-        const indicador = document.getElementById('syncBadge');
-        const texto = document.getElementById('syncText');
-        const informacao = document.getElementById('dbStatusBox');
-
-        let classe = 'aviso';
-
-        if (tipo === 'conectado') {
-            classe = 'sucesso';
-        }
-
-        if (tipo === 'erro') {
-            classe = 'erro';
-        }
-
-        if (indicador) {
-            indicador.className = `status-banco ${tipo}`;
-        }
-
-        if (texto) {
-            texto.textContent = titulo;
-        }
-
-        if (informacao) {
-            informacao.textContent = detalhe;
-            informacao.className = `informacao ${classe}`;
-        }
+        this.aoStatus?.(tipo, titulo, detalhe);
     }
 
-    static iniciar() {
+    static iniciar(aoAtualizar, aoStatus) {
+        this.aoAtualizar = aoAtualizar;
+        this.aoStatus = aoStatus;
+
+        if (this.db) return;
         if (typeof firebase === 'undefined' || !firebase.database) {
             this.status(
                 'erro',
@@ -124,14 +101,14 @@ export class Banco {
 
     static escutarDados() {
         const caminho = this.configuracao.DB_ROOT;
-    
+
         this.db.ref(caminho).on('value', resposta => {
             this.dados = this.normalizar(resposta.val());
-    
+
             if (this.aoAtualizar) {
                 this.aoAtualizar(true);
             }
-    
+
         }, erro => {
             this.status('erro', 'Sem permissão', erro.message);
             console.error('Erro Firebase:', erro);
@@ -148,6 +125,15 @@ export class Banco {
         await this.db.ref(referencia).set(valor);
     }
 
+    // Grava os indicadores afetados em uma única atualização.
+    static async salvarVarios(atualizacoes) {
+        if (!this.db || !this.conectado) {
+            throw new Error('Firebase desconectado.');
+        }
+
+        await this.db.ref(this.configuracao.DB_ROOT).update(atualizacoes);
+    }
+
     static async excluir(caminho) {
         if (!this.db || !this.conectado) {
             throw new Error('Firebase desconectado.');
@@ -158,5 +144,3 @@ export class Banco {
         await this.db.ref(referencia).remove();
     }
 }
-
-Banco.iniciar();

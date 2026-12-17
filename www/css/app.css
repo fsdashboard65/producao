@@ -1,4 +1,4 @@
-
+/*! tailwindcss v4.1.10 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer theme, base, components, utilities;
 @layer theme {
@@ -2102,3 +2102,65 @@
     
 
   
+
+/* Seleção de indicadores afetados */
+.selecao-indicadores {
+      min-width: 0;
+      margin: 0;
+      padding: 16px;
+      border: 1px solid #dbe5e8;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .selecao-indicadores [hidden] { display: none !important; }
+    .selecao-indicadores legend {
+      padding: 0 6px;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .selecao-cabecalho {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    #eProductContador { color: #64748b; font-size: 11px; }
+    .form-grid .selecao-check {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+    .form-grid .selecao-check input[type="checkbox"] {
+      appearance: auto;
+      -webkit-appearance: checkbox;
+      width: 17px;
+      height: 17px;
+      min-width: 17px;
+      margin: 0;
+      padding: 0;
+      accent-color: #059669;
+      cursor: pointer;
+    }
+    .selecao-lista {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .selecao-item {
+      padding: 13px;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      background: white;
+    }
+    .selecao-item.selecionado {
+      border-color: #6ee7b7;
+      background: #ecfdf5;
+    }
+    .selecao-impacto { margin-top: 12px; }
+    @media (max-width: 600px) {
+      .selecao-lista { grid-template-columns: 1fr; }
+    }
