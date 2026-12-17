@@ -37,7 +37,7 @@ export const PAGINAS = {
         subtitulo: 'Filtros, causas e exportação CSV'
     },
     settings: {
-        titulo: 'Referências e Firebase',
+        titulo: 'Metas diárias',
         subtitulo: 'Metas diárias e estado da conexão'
     }
 };

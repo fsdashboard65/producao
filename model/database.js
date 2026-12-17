@@ -81,19 +81,11 @@ export class Banco {
             this.conectado = Boolean(resposta.val());
 
             if (this.conectado) {
-                this.status(
-                    'conectado',
-                    'Conectado',
-                    'Conectado ao Firebase em tempo real.'
-                );
+                
                 return;
             }
 
-            this.status(
-                'desconectado',
-                'Reconectando',
-                'Sem conexão com o Firebase.'
-            );
+          
         });
     }
 
