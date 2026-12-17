@@ -58,3 +58,49 @@ A classe `view/IndicadoresAfetados.js` controla a seleção e os inputs.
 O controlador `controller/Ocorrencias.js` gera um registro por indicador e
 `Banco.salvarVarios()` faz uma atualização conjunta no Firebase. O formato original de
 cada registro foi preservado e as regras do Firebase não foram alteradas.
+
+## Firebase Authentication — somente login
+
+A tela `login.html` autentica por e-mail e senha, usando o Firebase Authentication.
+Não existe tela de autocadastro. As contas devem ser provisionadas pelo responsável no console.
+O dashboard `index.html` verifica a sessão antes de iniciar `App` ou ler o banco.
+O botão **Sair da conta** remove a sessão. A persistência é limitada à sessão do navegador/WebView.
+
+### Configuração obrigatória
+
+1. No Firebase Console, confira se Authentication > Método de login > E-mail/Senha está ativo.
+2. Em Configurações do projeto > Geral > Seus aplicativos, selecione o aplicativo Web existente.
+   Copie o objeto firebaseConfig para `utils/firebaseConfig.js` (apiKey, authDomain, projectId,
+   databaseURL e outros campos do seu aplicativo).
+   A apiKey não estava no ZIP de origem: o login só ficará operacional quando ela for preenchida.
+   Não coloque credenciais privadas ou chaves de conta de serviço no frontend.
+3. Em Authentication > Usuários, crie os usuários autorizados. Não crie uma tela de cadastro público.
+4. Abra o projeto por um servidor HTTP local ou Capacitor, não por file://.
+
+### Regras do Realtime Database (necessário para proteger os dados)
+
+Esconder o dashboard no cliente não protege o Firebase. Uma conta autenticada, por si só,
+não deve necessariamente ganhar acesso aos dados industriais. O arquivo
+`firebase-rules.example.json` é um **exemplo a revisar** com uma lista de UIDs autorizados.
+Ele não é aplicado automaticamente. Faça backup das regras atuais e incorpore o trecho
+de autorização com cuidado, preservando validações e acessos existentes:
+
+- Em Realtime Database > Dados, usando uma conta administrativa no console,
+  crie `usuarios_autorizados/<UID>` com valor booleano true para cada usuário autorizado.
+- Copie o UID na tela Authentication > Usuários.
+- Garanta que nenhuma regra superior permita acesso público ao banco e que clientes
+  não possam alterar a lista de UIDs autorizados. Teste as regras no emulador/simulador
+  antes de publicar: uma alteração incorreta pode bloquear usuários legítimos.
+
+### APK
+
+```powershell
+npm ci
+npm test
+npm run build
+npx cap sync android
+cd android
+.\gradlew.bat assembleDebug
+```
+
+`www/` é gerado com o login incluído. A imagem industrial é ilustrativa e está armazenada localmente.

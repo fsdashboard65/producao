@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#065f46">
+    <title>FS SMT | Acesso ao painel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/login.css">
+</head>
+<body>
+    <div class="pagina">
+        <aside class="identidade" aria-label="FS SMT, controle de produção">
+            <div class="identidade-topo">
+                <div class="marca">
+                    <div class="marca-icono" aria-hidden="true">
+                        FS
+                        <img src="https://storage.googleapis.com/ecdt-logos/20003699000150/fs_bioenergia_20003699.webp"
+                            alt="" onerror="this.hidden=true">
+                    </div>
+                    <div>
+                        <strong>FS SMT</strong>
+                        <small>Gestão de produção</small>
+                    </div>
+                </div>
+                <span>Unidade Sorriso</span>
+            </div>
+
+            <div class="identidade-conteudo">
+                <h2>Controle diário de produção.</h2>
+                <p>Resultados operacionais, aderência ao Forecast e histórico de ocorrências em um só painel.</p>
+                <div class="identidade-rodape">
+                    <span>FS SMT · Operações</span>
+                 
+                </div>
+            </div>
+        </aside>
+
+        <main class="contenido">
+            <header class="cabecera">
+                <span class="cabecera-marca">Portal de produção</span>
+                <span class="acceso">Acesso interno</span>
+            </header>
+
+            <section class="formulario-area" aria-label="Acesso ao sistema">
+                <div class="cartao">
+                    <div class="formulario-conteudo">
+                        <h1>Entrar no sistema</h1>
+                        <p class="descripcion">Informe suas credenciais para acessar o painel.</p>
+
+                        <form id="formLogin" method="post">
+                            <div class="campo">
+                                <label for="email">E-mail</label>
+                                <input id="email" type="email" placeholder="seu.email@empresa.com"
+                                    autocomplete="username" required disabled>
+                            </div>
+
+                            <div class="campo">
+                                <label for="senha">Senha</label>
+                                <div class="senha">
+                                    <input id="senha" type="password" placeholder="Digite sua senha"
+                                        autocomplete="current-password" required disabled>
+                                    <button class="ver-senha" id="verSenha" type="button" disabled
+                                        aria-controls="senha" aria-pressed="false">Mostrar</button>
+                                </div>
+                            </div>
+
+                            <button class="btn-primario" id="entrar" type="submit" disabled>Entrar no sistema</button>
+                            <p id="estadoLogin" role="status">Verificando sessão...</p>
+                            <p class="aviso" id="avisoLogin" role="alert" hidden></p>
+                        </form>
+
+                        <noscript><p class="aviso">Ative o JavaScript para acessar o painel.</p></noscript>
+                        <p class="nota-acceso">Acesso exclusivo para usuários autorizados.</p>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="pie">
+                <span>FS SMT · Controle Diário de Produção</span>
+                <span>Gestão operacional</span>
+            </footer>
+        </main>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script type="module" src="./src/login.js"></script>
+</body>
+</html>

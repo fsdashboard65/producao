@@ -108,6 +108,7 @@ test('inicialização, filtro, atualização remota, gráfico e navegação com 
 
     try {
         const { App } = await import('../src/app.js');
+        App.iniciar();
         const { Navegacao } = await import('../controller/Navegacao.js');
         const { Historico } = await import('../controller/Historico.js');
         assert.equal(assinaturas.size, 2);

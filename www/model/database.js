@@ -1,10 +1,8 @@
 import { Util } from '../utils/Utils.js';
+import { FIREBASE_CONFIG } from '../utils/firebaseConfig.js';
 function database() {
     return {
-        FIREBASE_CONFIG: {
-            databaseURL: "https://fs-so-ae467-default-rtdb.firebaseio.com",
-            projectId: "fs-so-ae467"
-        },
+        FIREBASE_CONFIG,
 
         DB_ROOT: "fs_smt_v1"
     };

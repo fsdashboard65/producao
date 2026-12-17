@@ -7,7 +7,7 @@ const raiz = fileURLToPath(new URL('../', import.meta.url));
 const destino = resolve(raiz, 'www');
 
 const arquivos = [
-    'index.html', 'css', 'image', 'model', 'service',
+    'index.html', 'login.html', 'css', 'image', 'model', 'service',
     'src', 'utils', 'controller', 'view'
 ];
 
