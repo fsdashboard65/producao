@@ -61,7 +61,9 @@ cada registro foi preservado e as regras do Firebase não foram alteradas.
 
 ## Firebase Authentication — somente login
 
-A tela `login.html` autentica por e-mail e senha, usando o Firebase Authentication.
+O login está desativado. Para reativar, defina `LOGIN_ATIVO = true` em `utils/acesso.js` e execute `npm run build`. As regras do Firebase continuam valendo. O campo opcional `reason` fica no registro de cada indicador abaixo da meta, por dia.
+
+Com o login ativo, a tela `login.html` autentica por e-mail e senha, usando o Firebase Authentication.
 Não existe tela de autocadastro. As contas devem ser provisionadas pelo responsável no console.
 O dashboard `index.html` verifica a sessão antes de iniciar `App` ou ler o banco.
 O botão **Sair da conta** remove a sessão. A persistência é limitada à sessão do navegador/WebView.

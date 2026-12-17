@@ -15,7 +15,7 @@ export class Login {
         try {
             Auth.observar(usuario => {
                 if (usuario) {
-                    location.replace('./index.html');
+                    window.location.replace('./index.html');
                     return;
                 }
 
@@ -73,6 +73,7 @@ export class Login {
 
         try {
             await Auth.entrar(email, senha);
+            window.location.replace('./index.html');
           
         } catch (erro) {
             this.mostrarErro(Auth.mensagemErro(erro));

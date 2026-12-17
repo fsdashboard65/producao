@@ -73,7 +73,8 @@ export class Dashboard {
         document.getElementById('insights').innerHTML = `<div class="resumo-dia">${resumo}</div>`;
     }
 
-    static linhaResumo(item) {
+    static linhaResumo(item, indice) {
+        
         const { indicador, meta, realizado, porcentagem } = item;
         const desvio = porcentagem === null ? null : realizado - meta;
         let classeDesvio = 'valor-neutro';
@@ -86,7 +87,12 @@ export class Dashboard {
 
         return `
             <tr>
-                <td><strong>${Util.html(indicador.nome)}</strong></td>
+                <td><strong>${Util.html(indicador.nome)}</strong>
+                    ${desvio < 0 ? `<div class="motivo-resumo">
+                        ${item.reason ? `<p>${Util.html(item.reason)}</p>` : ''}
+                        <button type="button" data-motivo="${indice}">${item.reason ? 'Editar motivo' : 'Informar motivo'}</button>
+                    </div>` : ''}
+                </td>
                 <td class="direita numero">${Util.numero(meta)} ${indicador.unidade}</td>
                 <td class="direita numero">${Util.numero(realizado)}</td>
                 <td class="direita numero ${classeDesvio}">${textoDesvio}</td>
@@ -96,7 +102,7 @@ export class Dashboard {
     }
 
     static atualizarTabelas(eventos, valores, todos) {
-        const linhas = valores.map(item => this.linhaResumo(item));
+        const linhas = valores.map((item, indice) => this.linhaResumo(item, indice));
         const recentes = [...todos]
             .sort(Eventos.ordenarPorData)
             .slice(0, 5);
@@ -113,6 +119,7 @@ export class Dashboard {
         const producao = dados.production[dia] || {};
         const valores = INDICADORES.map(indicador => ({
             indicador,
+            reason: producao[indicador.nome]?.reason,
             ...Util.valores(indicador, producao[indicador.nome] || {})
         }));
 

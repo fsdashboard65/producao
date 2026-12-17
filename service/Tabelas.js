@@ -74,6 +74,9 @@ export class Tabelas {
     }
 
     static linhaOcorrencia(evento, permitirExcluir = false) {
+       console.log(evento);
+       
+        
         const cor = CORES_CAUSA[evento.cause] || '#475569';
         const diaSeguinte = evento.next === 'yes' ? ' (+1d)' : '';
         const responsavel = evento.owner

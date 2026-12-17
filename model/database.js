@@ -80,12 +80,8 @@ export class Banco {
         this.db.ref('.info/connected').on('value', resposta => {
             this.conectado = Boolean(resposta.val());
 
-            if (this.conectado) {
-                
-                return;
-            }
-
-          
+            if (this.conectado) this.status('conectado', 'Conectado', 'Firebase conectado.');
+            else this.status('desconectado', 'Offline', 'Sem conexão com o Firebase.');
         });
     }
 

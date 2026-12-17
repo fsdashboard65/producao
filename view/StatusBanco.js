@@ -24,7 +24,8 @@ export class StatusBanco {
 
         if (informacao) {
             informacao.textContent = detalhe;
-            informacao.className = `informacao ${classe}`;
+            informacao.hidden = tipo !== 'erro';
+            informacao.className = tipo === 'erro' ? 'informacao erro' : 'sr-only';
         }
     }
 }

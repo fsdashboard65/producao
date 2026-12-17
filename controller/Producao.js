@@ -7,6 +7,11 @@ import { INDICADORES } from '../utils/indicadores.js';
 export class Producao {
     static alterada = false;
 
+    static abaixo(indicador, registro) {
+        const { meta, realizado, porcentagem } = Util.valores(indicador, registro);
+        return porcentagem !== null && realizado < meta;
+    }
+
     static linhaTabela(indicador, indice, registro) {
         const { porcentagem } = Util.valores(indicador, registro);
         const meta = registro.target ?? indicador.meta;
@@ -28,6 +33,13 @@ export class Producao {
                         aria-label="Realizado de ${nome}">
                 </td>
                 <td class="direita" id="entryPct_${indice}">${Tabelas.selo(porcentagem)}</td>
+            </tr>
+            <tr class="motivo" id="motivo_${indice}" ${this.abaixo(indicador, registro) ? '' : 'hidden'}>
+                <td colspan="5">
+                    <label for="reason_${indice}">${nome} · Por que a meta não foi atingida? (opcional)</label>
+                    <textarea id="reason_${indice}" data-prod="${indice}" rows="2"
+                        placeholder="Ex.: parada para manutenção por 2 horas.">${Util.html(registro.reason ?? '')}</textarea>
+                </td>
             </tr>
         `;
     }
@@ -56,6 +68,9 @@ export class Producao {
         const dadosValidos = campoMeta.value !== '' && meta > 0 && campoRealizado.value !== '';
         const porcentagem = dadosValidos ? (realizado / meta) * 100 : null;
 
+        document.getElementById(`motivo_${indice}`).hidden = !this.abaixo(INDICADORES[indice], {
+            target: campoMeta.value, actual: campoRealizado.value
+        });
         document.getElementById(`entryPct_${indice}`).innerHTML = Tabelas.selo(porcentagem);
     }
 
@@ -102,6 +117,12 @@ export class Producao {
             resultado[indicador.nome][campo.dataset.k] = valor;
         }
 
+        INDICADORES.forEach((indicador, indice) => {
+            const registro = resultado[indicador.nome];
+            if (!this.abaixo(indicador, registro)) return;
+            const motivo = document.getElementById(`reason_${indice}`).value.trim();
+            if (motivo) registro.reason = motivo;
+        });
         return resultado;
     }
 
@@ -139,7 +160,7 @@ export class Producao {
             if (!campo.matches('[data-prod]')) return;
 
             this.alterada = true;
-            this.calcularLinha(campo.dataset.prod);
+            if (campo.dataset.k) this.calcularLinha(campo.dataset.prod);
         };
 
         document.getElementById('applyReference').onclick = () => this.preencherBase();

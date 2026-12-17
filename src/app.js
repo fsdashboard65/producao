@@ -26,6 +26,14 @@ export class App {
             Navegacao.abrir('dashboard');
         });
         Historico.iniciar();
+        document.getElementById('summaryRows').onclick = evento => {
+            const botao = evento.target.closest('[data-motivo]');
+            if (!botao) return;
+            Navegacao.abrir('results');
+            const campo = document.getElementById(`reason_${botao.dataset.motivo}`);
+            campo.scrollIntoView({ block: 'center' });
+            campo.focus({ preventScroll: true });
+        };
 
         this.atualizar();
         Banco.iniciar(

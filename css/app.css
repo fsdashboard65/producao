@@ -2189,3 +2189,12 @@
     .conta-sessao { padding: 12px 16px; border-top: 1px solid #e2e8f0; background: white; }
     .conta-sessao .conta-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .conta-sessao button { width:100%; cursor:pointer; }
+#entryRows .motivo[hidden] { display: none; }
+#entryRows .motivo td { background: #fffbf2; white-space: normal; border-left: 3px solid #e9a23b; }
+.motivo label { display: block; color: #884610; font-weight: 650; font-size: 12px; }
+.motivo textarea { display: block; width: min(100%, 760px, 80vw); margin-top: 6px; border: 1px solid #dcccb2; border-radius: 8px; padding: 9px 12px; background: white; resize: vertical; font-size: 14px; }
+.motivo-resumo { max-width: 360px; font-size: 12px; }
+.motivo-resumo p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #475569; }
+.motivo-resumo button { color: #047857; font-weight: 650; padding: 4px 0; cursor: pointer; }
+.motivo-resumo button:hover { text-decoration: underline; }
+#syncBadge { margin: 6px 14px; align-self: flex-start; }
