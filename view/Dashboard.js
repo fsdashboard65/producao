@@ -90,7 +90,7 @@ export class Dashboard {
                 <td><strong>${Util.html(indicador.nome)}</strong>
                     ${desvio < 0 ? `<div class="motivo-resumo">
                         ${item.reason ? `<p>${Util.html(item.reason)}</p>` : ''}
-                        <button type="button" data-motivo="${indice}">${item.reason ? 'Editar motivo' : 'Informar motivo'}</button>
+                        <button type="button" data-motivo="${indice}">${item.reason ? 'Editar motivo' : 'Aguardando motivo...'}</button>
                     </div>` : ''}
                 </td>
                 <td class="direita numero">${Util.numero(meta)} ${indicador.unidade}</td>
