@@ -18,6 +18,9 @@ export class Producao {
         const realizado = registro.actual ?? '';
         const nome = Util.html(indicador.nome);
 
+
+
+
         return `
             <tr>
                 <td><strong>${nome}</strong></td>
@@ -36,8 +39,8 @@ export class Producao {
             </tr>
             <tr class="motivo" id="motivo_${indice}" ${this.abaixo(indicador, registro) ? '' : 'hidden'}>
                 <td colspan="5">
-                    <label for="reason_${indice}">${nome} · Por que a meta não foi atingida? (opcional)</label>
-                    <textarea id="reason_${indice}" data-prod="${indice}" rows="2"
+                    <label for="reason_${indice}">${nome} · Por que a meta não foi atingida? (*Obrigatorio)</label>
+                    <textarea required id="reason_${indice}" data-prod="${indice}" rows="2"
                         placeholder="Ex.: parada para manutenção por 2 horas.">${Util.html(registro.reason ?? '')}</textarea>
                 </td>
             </tr>
@@ -126,10 +129,38 @@ export class Producao {
         return resultado;
     }
 
+
+
     static async salvar(dia, aoSalvar) {
         let resultado;
 
+
+
+
         try {
+
+
+            const textAreas = document.querySelectorAll(
+                '#entryRows tr:not([hidden]) textarea[required]:enabled'
+            );
+
+        
+          
+            
+            for (const campo of textAreas) {
+              
+                if (!campo.value.trim()) {
+                    const indicador = INDICADORES[Number(campo.dataset.prod)]
+                    throw new Error( `Preenchimento obrigatório! Informe o motivo pelo qual a meta de ${indicador.nome} não foi atingida.`,
+                'aviso');
+                }
+            }
+
+
+
+
+
+
             resultado = this.lerFormulario();
         } catch (erro) {
             Avisos.mostrar(erro.message, 'aviso');
@@ -183,3 +214,4 @@ export class Producao {
         if (!this.alterada) this.mostrar(dia);
     }
 }
+
