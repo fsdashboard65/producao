@@ -22,8 +22,7 @@ export class App {
         Navegacao.iniciar(() => this.atualizar());
         Producao.iniciar(obterDia, () => this.atualizar());
         Ocorrencias.iniciar(obterDia, async registro => {
-            await Navegacao.mudarData(registro.date);
-            Navegacao.abrir('dashboard');
+            if (await Navegacao.mudarData(registro.date)) Navegacao.abrir('dashboard');
         });
         Historico.iniciar();
         document.getElementById('summaryRows').onclick = evento => {
@@ -37,7 +36,7 @@ export class App {
 
         this.atualizar();
         Banco.iniciar(
-            remoto => this.atualizar(remoto),
+            () => this.atualizar(),
             (tipo, titulo, detalhe) => StatusBanco.mostrar(tipo, titulo, detalhe)
         );
     }
@@ -49,6 +48,10 @@ export class App {
 
         IndicadoresAfetados.iniciar();
 
+        const metas = INDICADORES.map(({ curto, meta, unidade }) =>
+            `${curto} ${meta.toLocaleString('pt-BR')} ${unidade}`);
+        document.getElementById('productionReferences').textContent = `Referências: ${metas.join(' · ')}.`;
+
         const referencias = INDICADORES.map(indicador => `
             <tr>
                 <td><strong>${Util.html(indicador.nome)}</strong></td>
@@ -59,11 +62,11 @@ export class App {
         document.getElementById('referenceRows').innerHTML = referencias.join('');
     }
 
-    static atualizar(remoto = false) {
+    static atualizar() {
         const dia = Navegacao.dia;
 
         Dashboard.mostrar(Banco.dados, dia, data => Navegacao.mudarData(data));
-        Producao.atualizarFormulario(dia, remoto);
+        Producao.atualizarFormulario(dia);
         Historico.mostrar();
     }
 }

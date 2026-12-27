@@ -535,9 +535,8 @@
           <div class="cartao-titulo">
             <div>
               <h2>Produção diária</h2>
-              <p>Informe a meta e o realizado. Se o resultado ficar abaixo da meta, você pode registrar o motivo.</p>
-              <div class="informacao">Referências: Moagem 7.784 t · Etanol 3.343 m³ · Óleo 155,7 t · WDG 1.507 t · Ouro
-                625 t · Essencial 775 t · Peletizado 17,5 t.</div>
+              <p>Informe a meta e o realizado. Para mil e duzentos, use 1200 ou 1.200,00. Abaixo da meta, o motivo é obrigatório.</p>
+              <div class="informacao" id="productionReferences"></div>
               <div class="informacao aviso escondido" id="entriesRemoteNotice">
                 Existem dados novos no Firebase. Suas edições foram preservadas.
                 <button class="btn btn-claro" id="refreshEntriesBtn" type="button">Descartar e recarregar</button>
@@ -566,6 +565,7 @@
       <section class="pagina escondido" id="history">
         <article class="cartao shadow-sm transition-shadow">
           <div class="cartao-titulo com-acao">
+            
             <div>
               <h2>Filtros e exportação</h2>
             </div><span class="selo neutro" id="totalHistory">0 ocorrência(s)</span>
@@ -601,6 +601,10 @@
               <label>
                 <input type="radio" name="filterCause" value="Falta de vapor">
                 Falta de vapor
+              </label>
+              <label>
+                <input type="radio" name="filterCause" value="Outras">
+                Outras / sem causa
               </label>
             </div>
           </div>

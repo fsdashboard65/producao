@@ -6,6 +6,7 @@ import { IndicadoresAfetados } from '../view/IndicadoresAfetados.js';
 export class Ocorrencias {
     static montarRegistros() {
         const registro = {
+            occurrenceId: Util.novoId(),
             date: document.getElementById('eDate').value,
             shift: document.getElementById('eShift').value,
             cause: document.getElementById('eCause').value,
@@ -21,7 +22,7 @@ export class Ocorrencias {
             ...registro,
             id: Util.novoId(),
             product: nome,
-            impact: impacto
+            impact: Util.normalizarDecimal(impacto)
         }));
     }
 
@@ -52,20 +53,22 @@ export class Ocorrencias {
     }
 
     static validarRegistro(registro) {
-        if (!registro.note || Util.duracao(registro) === 0) {
-            return 'Informe uma descrição e um intervalo de horário válido.';
-        }
+        if (!registro.owner) return 'Informe o responsável pela ocorrência.';
+        if (!registro.start || !registro.end) return 'Informe o início e o término da ocorrência.';
+        if (!registro.note) return 'Informe uma descrição da ocorrência.';
 
         if (registro.next !== 'yes' && Util.minutos(registro.end) < Util.minutos(registro.start)) {
             return 'Confira se o evento terminou no dia seguinte.';
         }
 
-        return '';
+        return Util.duracao(registro) > 0 ? '' : 'Informe uma duração maior que zero.';
     }
 
     static async salvar(eventoFormulario, aoSalvar) {
         eventoFormulario.preventDefault();
 
+        const botao = document.getElementById('submitEventBtn');
+        if (botao.disabled) return;
         const registros = this.montarRegistros();
 
         if (!registros.length) {
@@ -73,14 +76,14 @@ export class Ocorrencias {
             return;
         }
 
-        const impactosValidos = registros.every(registro =>
-            registro.impact !== '' &&
-            Number.isFinite(Number(registro.impact)) &&
-            Number(registro.impact) >= 0
-        );
-
-        if (!impactosValidos) {
-            Avisos.mostrar('Informe um impacto válido para cada indicador selecionado.', 'aviso');
+        const invalido = registros.find(registro => registro.impact === null);
+        if (invalido) {
+            Avisos.mostrar(
+                `Impacto inválido para ${invalido.product}. Informe zero ou um valor positivo, como 10,50.`,
+                'aviso'
+            );
+            const campo = IndicadoresAfetados.campos().find(item => item.value === invalido.product);
+            if (campo) document.getElementById(`impacto_${campo.dataset.indicador}`)?.focus?.();
             return;
         }
 
@@ -91,8 +94,10 @@ export class Ocorrencias {
             return;
         }
 
-        const botao = document.getElementById('submitEventBtn');
+        const formulario = document.getElementById('eventForm');
+        formulario.inert = true;
         botao.disabled = true;
+        let gravada = false;
 
         try {
             const atualizacoes = Object.fromEntries(registros.map(registro => [
@@ -101,13 +106,19 @@ export class Ocorrencias {
             ]));
 
             await Banco.salvarVarios(atualizacoes);
+            gravada = true;
 
-            document.getElementById('eventForm').reset();
+            formulario.reset();
             await aoSalvar(registros[0]);
             Avisos.mostrar('Ocorrência salva com sucesso.');
         } catch (erro) {
-            Avisos.mostrar(erro.message || 'Falha ao registrar ocorrência.', 'erro');
+            if (gravada) {
+                Avisos.mostrar('Ocorrência salva. Recarregue o painel para visualizar. Não envie novamente.', 'aviso');
+            } else {
+                Avisos.mostrar(erro.message || 'Falha ao registrar ocorrência.', 'erro');
+            }
         } finally {
+            formulario.inert = false;
             botao.disabled = false;
         }
     }
@@ -115,9 +126,12 @@ export class Ocorrencias {
     static iniciar(obterDia, aoSalvar) {
         const formulario = document.getElementById('eventForm');
 
+        formulario.oninput = formulario.onchange = () => { formulario.dataset.rascunho = 'sim'; };
         formulario.onsubmit = evento => this.salvar(evento, aoSalvar);
         formulario.onreset = () => {
+            delete formulario.dataset.rascunho;
             setTimeout(() => {
+                if (formulario.dataset.rascunho) return;
                 document.getElementById('eDate').value = obterDia();
                 this.atualizarDuracao();
                 IndicadoresAfetados.atualizar();

@@ -92,27 +92,30 @@ export class Util {
         return `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
     }
 
+    static normalizarDecimal(valor) {
+        const texto = String(valor ?? '').trim();
+        // Ponto isolado continua decimal. Com vírgula, aceite milhares no padrão brasileiro.
+        const decimal = /^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/;
+        const brasileiro = /^\d{1,3}(?:\.\d{3})+,\d+$/;
+        if (!decimal.test(texto) && !brasileiro.test(texto)) return null;
+
+        const normalizado = texto.includes(',')
+            ? texto.replace(/\./g, '').replace(',', '.')
+            : texto;
+        // Mantém o tipo texto dos registros existentes.
+        return Number.isFinite(Number(normalizado)) ? normalizado : null;
+    }
+
+    static decimal(valor) {
+        const texto = this.normalizarDecimal(valor);
+        return texto === null ? null : Number(texto);
+    }
+
     static valores(indicador, registro = {}) {
-        // Os campos target e actual já existem no Firebase.
-        let meta = indicador.meta;
-        let realizado = null;
-
-        if (registro.target !== undefined) {
-            meta = registro.target === '' || registro.target === null
-                ? null
-                : Number(registro.target);
-        }
-
-        if (registro.actual !== '' && registro.actual !== null && registro.actual !== undefined) {
-            realizado = Number(registro.actual);
-        }
-
-        const metaValida = Number.isFinite(meta) && meta > 0;
-        const realizadoValido = realizado !== null && Number.isFinite(realizado);
-        const porcentagem = metaValida && realizadoValido
-            ? (realizado / meta) * 100
-            : null;
-
+        const meta = this.decimal(registro.target === undefined ? indicador.meta : registro.target);
+        const realizado = this.decimal(registro.actual);
+        const taxa = meta > 0 && realizado !== null ? (realizado / meta) * 100 : null;
+        const porcentagem = Number.isFinite(taxa) ? taxa : null;
         return { meta, realizado, porcentagem };
     }
 

@@ -74,9 +74,9 @@ export class Tabelas {
     }
 
     static linhaOcorrencia(evento, permitirExcluir = false) {
-       console.log(evento);
-       
-        
+        const impactos = evento.impactos?.map(({ valor, unidade }) =>
+            valor === null ? '—' : `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 12 })} ${unidade || ''}`.trim()
+        ).join('<br>') || Util.numero(evento.impact);
         const cor = CORES_CAUSA[evento.cause] || '#475569';
         const diaSeguinte = evento.next === 'yes' ? ' (+1d)' : '';
         const responsavel = evento.owner
@@ -89,7 +89,7 @@ export class Tabelas {
                 <td>${Util.html(evento.shift)}</td>
                 <td>
                     <span class="nome-causa" style="color:${cor}">
-                        ${Util.html(evento.cause)}
+                        ${Util.html(evento.cause || 'Sem causa')}
                     </span>
                 </td>
                 <td class="numero">
@@ -98,8 +98,8 @@ export class Tabelas {
                 <td class="numero">
                     <strong>${Util.horas(Util.duracao(evento))}</strong>
                 </td>
-                <td>${Util.html(evento.product)}</td>
-                <td class="direita numero">${Util.numero(evento.impact)}</td>
+                <td>${evento.produtosDetalhados?.map(Util.html).join('<br>') || Util.html(evento.product)}</td>
+                <td class="direita numero">${impactos}</td>
                 <td>${Util.html(evento.note)}${responsavel}</td>
                 ${this.botaoExcluir(evento, permitirExcluir)}
             </tr>

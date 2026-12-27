@@ -42,9 +42,11 @@ O projeto Android original já está presente. Foram retirados os caches, depend
 
 ## Agrupamento
 
-Agrupa pela data, turno, causa, início e fim normalizados; os impactos são somados, indicadores e outras informações são reunidos. Contadores, duração, rosca, tendência e histórico usam ocorrências agrupadas, enquanto a exportação CSV mantém os registros individuais. O botão Excluir fica desabilitado para um grupo com vários IDs.
+Cada novo envio inclui um occurrenceId compartilhado pelos indicadores. O histórico usa created quando não há occurrenceId. Sem ambos, ainda agrupa por data, turno, causa, início, fim e término no dia seguinte. Não há migração automática. O histórico exibe os impactos na ordem dos indicadores com suas unidades. A exportação CSV mantém os registros individuais e a exclusão de grupos permanece desabilitada.
 
-A soma de indicadores com unidades físicas diferentes não representa uma quantidade física única. Dois eventos independentes com os mesmos campos podem ser agrupados; um identificador comum de ocorrência seria uma melhoria futura. A configuração Firebase e os recursos externos originais foram preservados. Os testes usam dados simulados e não escrevem no banco real.
+## Validação antes de publicar
+
+Os testes usam dados simulados. Em ambiente de homologação, verifique se as regras permitem o campo occurrenceId em events e leitura e gravação por transação em production/{dia}. Simule dois operadores editando o mesmo dia. Se os dados mudarem, a gravação será recusada. Copie as edições antes de descartar e recarregar. As regras do Firebase não foram alteradas.
 
 ## Indicadores afetados — seleção múltipla
 
@@ -56,8 +58,7 @@ mas apenas os indicadores selecionados são gravados. O botão Limpar reinicia t
 
 A classe `view/IndicadoresAfetados.js` controla a seleção e os inputs.
 O controlador `controller/Ocorrencias.js` gera um registro por indicador e
-`Banco.salvarVarios()` faz uma atualização conjunta no Firebase. O formato original de
-cada registro foi preservado e as regras do Firebase não foram alteradas.
+`Banco.salvarVarios()` faz uma atualização conjunta no Firebase. O impacto aceita vírgula ou ponto decimal. Use 1234 ou 1.234,00 para mil duzentos e trinta e quatro. Um ponto isolado é decimal.
 
 ## Firebase Authentication — somente login
 
@@ -106,3 +107,15 @@ cd android
 ```
 
 `www/` é gerado com o login incluído. A imagem industrial é ilustrativa e está armazenada localmente.
+
+## Revisão 3
+
+- A data do rascunho de redução é mantida ao consultar outro dia. Limpar usa o dia atual do painel.
+- A categoria Outras inclui causas antigas ou ausentes nos gráficos e filtros. Os registros originais permanecem intactos.
+- As últimas ocorrências usam o horário de cadastro quando disponível.
+- Para usar o atalho de desktop, execute `npm ci` e depois `npm start` na raiz. A pasta node_modules do arquivo original não inclui o Electron. O executável precisa ser instalado antes do primeiro uso.
+- A sincronização Android foi verificada com Capacitor. Para novos builds, atualize www e sincronize novamente conforme a seção Android.
+
+## Revisão 4
+
+A produção diária e as reduções usam a mesma conversão decimal. São aceitos 1200,50, 1200.50 e 1.200,50. Um ponto isolado é decimal. Para evitar ambiguidade, digite 1200 para mil e duzentos. Campos em branco não contam como zero. Impactos antigos inválidos aparecem como traço no histórico e não entram no contador de impactos informados. Não há migração de dados.

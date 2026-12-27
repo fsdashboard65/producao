@@ -28,7 +28,7 @@ export class Banco {
                 .filter(([, evento]) => evento && typeof evento === 'object')
                 .map(([id, evento]) => ({
                     ...evento,
-                    id: Util.chave(evento.id || id)
+                    id: Util.chave(id)
                 }));
         }
 
@@ -101,14 +101,30 @@ export class Banco {
         });
     }
 
-    static async salvar(caminho, valor) {
-        if (!this.db || !this.conectado) {
-            throw new Error('Firebase desconectado.');
+    static mudouProducao(base, atual, nomes) {
+        return nomes.some(nome => ['target', 'actual', 'reason'].some(
+            k => base?.[nome]?.[k] !== atual?.[nome]?.[k]
+        ));
+    }
+
+    static async salvarProducao(dia, base, resultado) {
+        if (!this.db || !this.conectado) throw new Error('Firebase desconectado.');
+        const ref = this.db.ref(`${this.configuracao.DB_ROOT}/production/${Util.chave(dia)}`);
+        const { committed } = await ref.transaction(atual => {
+            // Repete a comparação se o Firebase tentar novamente com dados mais recentes.
+            if (this.mudouProducao(base, atual, Object.keys(resultado))) return undefined;
+            const proximo = { ...atual };
+            for (const [nome, valores] of Object.entries(resultado)) {
+                const remoto = atual?.[nome] || {};
+                const registro = { ...remoto, ...valores };
+                if (!valores.reason) delete registro.reason;
+                proximo[nome] = registro;
+            }
+            return proximo;
+        }, undefined, false);
+        if (!committed) {
+            throw new Error('A produção deste dia mudou. Suas edições não foram salvas. Confira os dados antes de recarregar.');
         }
-
-        const referencia = `${this.configuracao.DB_ROOT}/${caminho}`;
-
-        await this.db.ref(referencia).set(valor);
     }
 
     // Grava os indicadores afetados em uma única atualização.

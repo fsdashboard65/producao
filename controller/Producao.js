@@ -6,6 +6,8 @@ import { INDICADORES } from '../utils/indicadores.js';
 
 export class Producao {
     static alterada = false;
+    static base = {};
+    static revisao = 0;
 
     static abaixo(indicador, registro) {
         const { meta, realizado, porcentagem } = Util.valores(indicador, registro);
@@ -26,13 +28,13 @@ export class Producao {
                 <td><strong>${nome}</strong></td>
                 <td class="direita numero">${Util.numero(indicador.meta)} ${indicador.unidade}</td>
                 <td class="direita">
-                    <input type="number" data-prod="${indice}" data-k="target"
-                        min="0" step="any" value="${Util.html(meta)}"
+                    <input type="text" inputmode="decimal" data-prod="${indice}" data-k="target"
+                        value="${Util.html(meta)}"
                         aria-label="Meta de ${nome}">
                 </td>
                 <td class="direita">
-                    <input type="number" data-prod="${indice}" data-k="actual"
-                        min="0" step="any" value="${Util.html(realizado)}"
+                    <input type="text" inputmode="decimal" data-prod="${indice}" data-k="actual"
+                        value="${Util.html(realizado)}"
                         aria-label="Realizado de ${nome}">
                 </td>
                 <td class="direita" id="entryPct_${indice}">${Tabelas.selo(porcentagem)}</td>
@@ -49,6 +51,8 @@ export class Producao {
 
     static mostrar(dia) {
         const producaoDoDia = Banco.dados.production[dia] || {};
+        this.base = producaoDoDia;
+        this.revisao++;
         const linhas = INDICADORES.map((indicador, indice) => {
             const registro = producaoDoDia[indicador.nome] || {};
             return this.linhaTabela(indicador, indice, registro);
@@ -66,14 +70,10 @@ export class Producao {
             `#entryRows [data-prod="${indice}"][data-k="actual"]`
         );
 
-        const meta = Number(campoMeta.value);
-        const realizado = Number(campoRealizado.value);
-        const dadosValidos = campoMeta.value !== '' && meta > 0 && campoRealizado.value !== '';
-        const porcentagem = dadosValidos ? (realizado / meta) * 100 : null;
-
-        document.getElementById(`motivo_${indice}`).hidden = !this.abaixo(INDICADORES[indice], {
+        const { meta, realizado, porcentagem } = Util.valores(INDICADORES[indice], {
             target: campoMeta.value, actual: campoRealizado.value
         });
+        document.getElementById(`motivo_${indice}`).hidden = porcentagem === null || realizado >= meta;
         document.getElementById(`entryPct_${indice}`).innerHTML = Tabelas.selo(porcentagem);
     }
 
@@ -89,6 +89,7 @@ export class Producao {
             const indicador = INDICADORES[Number(campo.dataset.prod)];
             campo.value = indicador.meta;
             this.calcularLinha(campo.dataset.prod);
+            this.revisao++;
             this.alterada = true;
             quantidade++;
         });
@@ -108,15 +109,14 @@ export class Producao {
         }
 
         for (const campo of document.querySelectorAll('#entryRows input')) {
-            const valor = campo.value.trim();
-            const numero = Number(valor);
-
-            if (valor !== '' && (!Number.isFinite(numero) || numero < 0)) {
-                campo.focus();
-                throw new Error('Preencha apenas valores maiores ou iguais a zero.');
-            }
-
             const indicador = INDICADORES[Number(campo.dataset.prod)];
+            const texto = campo.value.trim();
+            const valor = texto === '' ? '' : Util.normalizarDecimal(texto);
+            if (campo.validity?.badInput || valor === null) {
+                campo.focus();
+                const tipo = campo.dataset.k === 'target' ? 'Meta' : 'Realizado';
+                throw new Error(`${tipo} de ${indicador.nome}: informe zero ou um número positivo, como 120,50.`);
+            }
             resultado[indicador.nome][campo.dataset.k] = valor;
         }
 
@@ -132,55 +132,44 @@ export class Producao {
 
 
     static async salvar(dia, aoSalvar) {
+        const botao = document.getElementById('saveResults');
+        if (botao.disabled) return;
+        const revisao = this.revisao;
+        const base = this.base;
         let resultado;
-
-
-
-
         try {
-
-
-            const textAreas = document.querySelectorAll(
-                '#entryRows tr:not([hidden]) textarea[required]:enabled'
-            );
-
-        
-          
-            
-            for (const campo of textAreas) {
-              
-                if (!campo.value.trim()) {
-                    const indicador = INDICADORES[Number(campo.dataset.prod)]
-                    throw new Error( `Preenchimento obrigatório! Informe o motivo pelo qual a meta de ${indicador.nome} não foi atingida.`,
-                'aviso');
+            resultado = this.lerFormulario();
+            for (const [indice, indicador] of INDICADORES.entries()) {
+                const registro = resultado[indicador.nome];
+                if (this.abaixo(indicador, registro) && !registro.reason) {
+                    document.getElementById(`reason_${indice}`).focus();
+                    throw new Error(`Informe o motivo pelo qual a meta de ${indicador.nome} não foi atingida.`);
                 }
             }
-
-
-
-
-
-
-            resultado = this.lerFormulario();
         } catch (erro) {
             Avisos.mostrar(erro.message, 'aviso');
             return;
         }
 
-        const botao = document.getElementById('saveResults');
         botao.disabled = true;
-
         try {
-            await Banco.salvar(`production/${Util.chave(dia)}`, resultado);
-
-            this.alterada = false;
-            document.getElementById('entriesRemoteNotice').classList.add('escondido');
-            Avisos.mostrar(`Produção de ${Util.dataBR(dia)} salva.`);
-            aoSalvar();
+            await Banco.salvarProducao(dia, base, resultado);
+            if (this.base === base) this.base = resultado;
+            if (this.revisao === revisao) {
+                this.alterada = false;
+                document.getElementById('entriesRemoteNotice').classList.add('escondido');
+            }
         } catch (erro) {
             Avisos.mostrar(erro.message || 'Falha ao salvar.', 'erro');
+            return;
         } finally {
             botao.disabled = false;
+        }
+        try {
+            await aoSalvar();
+            Avisos.mostrar(`Produção de ${Util.dataBR(dia)} salva.`);
+        } catch {
+            Avisos.mostrar('Produção salva. Recarregue o painel para visualizar.', 'aviso');
         }
     }
 
@@ -190,6 +179,7 @@ export class Producao {
 
             if (!campo.matches('[data-prod]')) return;
 
+            this.revisao++;
             this.alterada = true;
             if (campo.dataset.k) this.calcularLinha(campo.dataset.prod);
         };
@@ -203,15 +193,15 @@ export class Producao {
         };
     }
 
-    static atualizarFormulario(dia, remoto) {
+    static atualizarFormulario(dia) {
         const aviso = document.getElementById('entriesRemoteNotice');
 
-        if (remoto && this.alterada) {
-            aviso.classList.remove('escondido');
+        if (!this.alterada) {
+            this.mostrar(dia);
             return;
         }
-
-        if (!this.alterada) this.mostrar(dia);
+        const mudou = Banco.mudouProducao(this.base, Banco.dados.production[dia], INDICADORES.map(i => i.nome));
+        aviso.classList.toggle('escondido', !mudou);
     }
 }
 

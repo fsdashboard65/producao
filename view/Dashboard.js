@@ -104,7 +104,10 @@ export class Dashboard {
     static atualizarTabelas(eventos, valores, todos) {
         const linhas = valores.map((item, indice) => this.linhaResumo(item, indice));
         const recentes = [...todos]
-            .sort(Eventos.ordenarPorData)
+            .sort((a, b) => {
+                const instante = item => Date.parse(item.created) || 0;
+                return instante(b) - instante(a) || Eventos.ordenarPorData(a, b);
+            })
             .slice(0, 5);
 
         document.getElementById('summaryRows').innerHTML = linhas.join('');

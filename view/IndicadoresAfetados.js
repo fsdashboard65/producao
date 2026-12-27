@@ -16,8 +16,8 @@ export class IndicadoresAfetados {
 
                 <label class="selecao-impacto" id="impactoArea_${indice}" hidden>
                     Impacto estimado (${Util.html(indicador.unidade)}) *
-                    <input type="text" id="impacto_${indice}" min="0" step="any"
-                        placeholder="Ex.: 120" disabled>
+                    <input type="text" id="impacto_${indice}" inputmode="decimal"
+                        placeholder="Ex.: 120,50" disabled>
                 </label>
             </div>
         `).join('');

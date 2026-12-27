@@ -52,6 +52,7 @@ export class Navegacao {
 
     static async mudarData(novaData) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(novaData || '')) {
+            this.sincronizarCamposData();
             return false;
         }
 
@@ -76,7 +77,9 @@ export class Navegacao {
         this.dia = novaData;
         Producao.alterada = false;
         this.sincronizarCamposData();
-        document.getElementById('eDate').value = this.dia;
+        if (!document.getElementById('eventForm').dataset.rascunho) {
+            document.getElementById('eDate').value = this.dia;
+        }
         this.aoAtualizar();
 
         return true;

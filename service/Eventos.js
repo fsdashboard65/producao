@@ -1,5 +1,5 @@
 import { Util } from '../utils/Utils.js';
-import { CORES_CAUSA } from '../utils/indicadores.js';
+import { CORES_CAUSA, INDICADORES } from '../utils/indicadores.js';
 
 export class Eventos {
 
@@ -10,19 +10,6 @@ export class Eventos {
             .replace(/\s+/g, ' ')
             .trim()
             .toLowerCase();
-    }
-
-    static converterNumero(valor) {
-        if (typeof valor === 'number') {
-            return Number.isFinite(valor) ? valor : 0;
-        }
-
-        const texto = String(valor ?? '0').trim().replace(/\s/g, '');
-        const numero = texto.includes(',')
-            ? Number(texto.replace(/\./g, '').replace(',', '.'))
-            : Number(texto);
-
-        return Number.isFinite(numero) ? numero : 0;
     }
 
     static adicionarUnico(lista, valor) {
@@ -41,7 +28,10 @@ export class Eventos {
         const grupos = new Map();
 
         for (const evento of eventos) {
+            // O lote anterior já usava a mesma data de criação para todos os indicadores.
             const chave = JSON.stringify([
+                evento.occurrenceId || evento.created || '',
+                evento.next === 'yes' ? 'yes' : 'no',
                 evento.date,
                 evento.shift,
                 evento.cause,
@@ -53,6 +43,8 @@ export class Eventos {
                 grupos.set(chave, {
                     ...evento,
                     impact: 0,
+                    impactos: [],
+                    produtosDetalhados: [],
                     possuiImpacto: false,
                     indicadores: [],
                     ids: [],
@@ -63,8 +55,17 @@ export class Eventos {
 
             const grupo = grupos.get(chave);
 
-            grupo.impact += this.converterNumero(evento.impact);
-            if (evento.impact != null && evento.impact !== '') {
+            const valor = Util.decimal(evento.impact);
+            const unidade = INDICADORES.find(i => this.normalizar(i.nome) === this.normalizar(evento.product))?.unidade;
+            grupo.produtosDetalhados.push(evento.product);
+            grupo.impactos.push({ valor, unidade });
+            // Sem unidade compatível, não há um total físico único.
+            if (valor !== null && grupo.impact !== null && unidade === grupo.impactos[0].unidade) {
+                grupo.impact += valor;
+            } else {
+                grupo.impact = null;
+            }
+            if (valor !== null) {
                 grupo.possuiImpacto = true;
             }
 
@@ -99,22 +100,30 @@ export class Eventos {
         return String(b.start).localeCompare(String(a.start));
     }
 
-    static totaisPorCausa(eventos, porDuracao = false) {
-        return Object.keys(CORES_CAUSA).map(nome => {
-            const destaCausa = eventos.filter(evento => this.normalizar(evento.cause) === this.normalizar(nome));
-            const valor = porDuracao
-                ? Util.somarDuracoes(destaCausa)
-                : destaCausa.length;
+    static categoria(causa) {
+        const normalizada = this.normalizar(causa);
+        return Object.keys(CORES_CAUSA).find(nome => this.normalizar(nome) === normalizada) || 'Outras';
+    }
 
-            return { nome, valor };
-        });
+    static totaisPorCausa(eventos, porDuracao = false) {
+        const totais = new Map(Object.keys(CORES_CAUSA).map(nome => [nome, 0]));
+        let outras = false;
+        for (const evento of eventos) {
+            const nome = this.categoria(evento.cause);
+            if (nome === 'Outras') outras = true;
+            totais.set(nome, totais.get(nome) + (porDuracao ? Util.duracao(evento) : 1));
+        }
+        if (!outras) totais.delete('Outras');
+        return Array.from(totais, ([nome, valor]) => ({ nome, valor }));
     }
 
     static filtrar(eventos, inicio, fim, causa) {
         return eventos.filter(evento => {
             const passouInicio = !inicio || evento.date >= inicio;
             const passouFim = !fim || evento.date <= fim;
-            const passouCausa = !causa || this.normalizar(evento.cause) === this.normalizar(causa);
+            const passouCausa = !causa || (causa === 'Outras'
+                ? this.categoria(evento.cause) === 'Outras'
+                : this.normalizar(evento.cause) === this.normalizar(causa));
 
             return passouInicio && passouFim && passouCausa;
         }).sort(this.ordenarPorData);

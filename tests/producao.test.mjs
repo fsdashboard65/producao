@@ -23,7 +23,8 @@ test('agrupa quatro indicadores sem modificar os registros originais', () => {
     const original = structuredClone(registros);
     const grupos = Eventos.agruparOcorrencias(registros);
     assert.equal(grupos.length, 1);
-    assert.equal(grupos[0].impact, 1168.3);
+    assert.equal(grupos[0].impact, null);
+    assert.deepEqual(grupos[0].impactos.map(i => i.valor), [88,824.3,208,48]);
     assert.equal(grupos[0].ids.length, 4);
     assert.equal(grupos[0].product, 'Etanol Anidro Total, Moagem, Ouro, Essencial');
     assert.equal(grupos[0].note, 'Parada | Outra nota');
@@ -45,10 +46,10 @@ test('normaliza textos e distingue datas e horários diferentes', () => {
     assert.equal(Eventos.totaisPorCausa(grupos).find(item => item.nome === 'Elétrica').valor, 3);
 });
 
-test('renderiza uma única linha com impacto total, sem alterar o DOM', () => {
+test('renderiza uma única linha com impactos separados por unidade, sem alterar o DOM', () => {
     const html = Tabelas.ocorrencias(Eventos.agruparOcorrencias(registros), true);
     assert.equal((html.match(/<tr>/g) || []).length, 2); // cabeçalho + ocorrência
-    assert.match(html, /1\.168,3/);
+    assert.match(html, /88 m³<br>824,3 t<br>208 t<br>48 t/);
     assert.match(html, /22h40/);
     assert.match(html, /disabled/);
     assert.doesNotMatch(html, /data-del=/);
@@ -111,6 +112,8 @@ test('inicialização, filtro, atualização remota, gráfico e navegação com 
         App.iniciar();
         const { Navegacao } = await import('../controller/Navegacao.js');
         const { Historico } = await import('../controller/Historico.js');
+        assert.match(elementos.get('productionReferences').textContent, /Etanol 2\.250 m³/);
+        assert.match(elementos.get('productionReferences').textContent, /Pelet\. 18 t/);
         assert.equal(assinaturas.size, 2);
         assert.equal(typeof Banco.aoAtualizar, 'function');
         assinaturas.get('.info/connected')({ val: () => true });
@@ -123,7 +126,7 @@ test('inicialização, filtro, atualização remota, gráfico e navegação com 
         assert.equal(elementos.get('mCount').textContent, 1);
         assert.equal(elementos.get('mDuration').textContent, '22h40');
         assert.match(elementos.get('donutChart').innerHTML, />1<\/text>/);
-        assert.match(elementos.get('dailyEvents').innerHTML, /1\.168,3/);
+        assert.match(elementos.get('dailyEvents').innerHTML, /88 m³<br>824,3 t<br>208 t<br>48 t/);
         assert.equal(elementos.get('totalHistory').textContent, '1 ocorrência(s)');
 
         radios.forEach(radio => { radio.checked = radio.value === 'Elétrica'; });
@@ -146,4 +149,69 @@ test('inicialização, filtro, atualização remota, gráfico e navegação com 
         delete globalThis.window;
         delete globalThis.firebase;
     }
+});
+
+test('duas reduções simultâneas ficam separadas, inclusive no histórico legado com created', () => {
+    for (const chave of ['occurrenceId', 'created']) {
+        const itens = registros.map((r,i) => ({ ...r, [chave]: i < 2 ? 'a' : 'b' }));
+        const grupos = Eventos.agruparOcorrencias(itens);
+        assert.equal(grupos.length, 2);
+        assert.equal(grupos[1].impact, 256);
+        assert.deepEqual(grupos.map(g => g.ids), [['a','b'],['c','d']]);
+    }
+    assert.equal(Eventos.agruparOcorrencias([base, {...base,next:'yes'}]).length, 2);
+});
+
+test('transação recusa sobrescrever outro operador mesmo se o Firebase repetir a tentativa', async () => {
+    const antes = { Ouro: { actual: '200', target: '625', reason:'Teste', extra:1 }, legado: { x:1 } };
+    const novo = { Ouro: { actual:'625', target:'625' } };
+    const remoto = { Ouro: { ...antes.Ouro, actual:'300' } };
+    const original = Banco.db;
+    const conexao = Banco.conectado;
+    let conflito = true;
+    Banco.conectado = true;
+    Banco.db = { ref(path) {
+        assert.equal(path, Banco.configuracao.DB_ROOT + '/production/' + data);
+        return { async transaction(atualizar) {
+            const proposta = atualizar(antes);
+            assert.deepEqual(proposta, { Ouro: {...novo.Ouro, extra:1}, legado:{x:1} });
+            if (conflito) assert.equal(atualizar(remoto), undefined);
+            return { committed: !conflito };
+        }};
+    }};
+    try {
+        await assert.rejects(Banco.salvarProducao(data, antes, novo), /mudou/);
+        conflito = false;
+        await Banco.salvarProducao(data, antes, novo);
+        assert.equal(antes.Ouro.reason, 'Teste');
+    } finally {
+        Banco.db = original;
+        Banco.conectado = conexao;
+    }
+});
+
+test('exclusão individual usa a chave real do Firebase', () => {
+    assert.equal(Banco.normalizar({events:{a:{id:'b'}}}).events[0].id,'a');
+});
+
+test('causas antigas e vazias entram no gráfico, na duração e no filtro Outras', () => {
+    const itens = [{...base,cause:'Causa antiga',start:'08:00',end:'09:00'},
+        {...base,cause:'',start:'23:50',end:'00:15',next:'yes'}, {...base,cause:'ELETRICA'}];
+    const total = Eventos.totaisPorCausa(itens);
+    assert.equal(total.reduce((n,c) => n+c.valor,0), 3);
+    assert.equal(total.find(c=>c.nome==='Outras').valor,2);
+    assert.equal(Eventos.totaisPorCausa(itens,true).find(c=>c.nome==='Outras').valor,85);
+    assert.equal(Eventos.filtrar(itens,data,data,'Outras').length,2);
+});
+
+test('últimas cadastradas ordena pela gravação, mesmo para lançamentos retroativos', async () => {
+    const {Dashboard} = await import('../view/Dashboard.js');
+    const elementos = {summaryRows:{},dailyEvents:{},recentEvents:{}};
+    globalThis.document = {getElementById:id=>elementos[id]};
+    try {
+        const itens = [{...base, note:'Original',created:'2026-12-11T21:00:00Z'},
+            {...base, date:'2026-12-10',note:'Retroativo',created:'2026-12-12T21:00:00Z'}];
+        Dashboard.atualizarTabelas([],[],itens);
+        assert.match(elementos.recentEvents.innerHTML,/Retroativo.*Original/s);
+    } finally {delete globalThis.document;}
 });

@@ -1,11 +1,11 @@
 export const INDICADORES = [
     { nome: 'Moagem', curto: 'Moagem', meta: 7784, unidade: 't' },
-    { nome: 'Etanol Anidro Total', curto: 'Etanol', meta: 3343, unidade: 'm³' },
+    { nome: 'Etanol Anidro Total', curto: 'Etanol', meta: 2250, unidade: 'm³' },
     { nome: 'Óleo de Milho', curto: 'Óleo', meta: 155.7, unidade: 't' },
     { nome: 'WDG', curto: 'WDG', meta: 1507, unidade: 't' },
     { nome: 'Ouro', curto: 'Ouro', meta: 625, unidade: 't' },
     { nome: 'Essencial', curto: 'Essencial', meta: 775, unidade: 't' },
-    { nome: 'Peletizado', curto: 'Pelet.', meta: 17.5, unidade: 't' }
+    { nome: 'Peletizado', curto: 'Pelet.', meta: 18, unidade: 't' }
 ];
 
 
@@ -14,7 +14,8 @@ const CORES_CAUSA = {
     'Elétrica': '#f59e0b',
     'Mecânica': '#0284c7',
     'Operacional': '#7c3aed',
-    'Falta de vapor': '#e11d48'
+    'Falta de vapor': '#e11d48',
+    'Outras': '#64748b'
 };
 
 

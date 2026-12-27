@@ -7,7 +7,7 @@ import { Util } from '../utils/Utils.js';
 
 const indicador = INDICADORES[6];
 test('motivo somente abaixo da meta, inclusive zero', () => {
-    for (const [actual, esperado] of [['',false], ['0',true], ['17.4',true], ['17.5',false], ['18',false]]) {
+    for (const [actual, esperado] of [['',false], ['0',true], ['17.4',true], ['17.5',true], ['18',false]]) {
         assert.equal(Producao.abaixo(indicador, {actual}), esperado);
     }
     assert.equal(Producao.abaixo(indicador, {actual:'18',target:'20'}),true);

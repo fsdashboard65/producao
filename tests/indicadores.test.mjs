@@ -9,7 +9,7 @@ import { Eventos } from '../service/Eventos.js';
 
 function ambiente() {
     const elemento = (extra = {}) => ({
-        handlers: {}, value: '', checked: false, hidden: false,
+        handlers: {}, dataset: {}, value: '', checked: false, hidden: false,
         disabled: false, required: false,
         addEventListener(nome, callback) { this.handlers[nome] = callback; },
         ...extra
@@ -122,7 +122,8 @@ test('Salva cada impacto separadamente em um único lote simulado', async () => 
     assert.equal(registros.length, 7);
     assert.equal(new Set(registros.map(registro => registro.id)).size, 7);
     assert.equal(Eventos.agruparOcorrencias(registros).length, 1);
-    assert.equal(Eventos.agruparOcorrencias(registros)[0].impact, 28);
+    assert.equal(Eventos.agruparOcorrencias(registros)[0].impact, null);
+    assert.deepEqual(Eventos.agruparOcorrencias(registros)[0].impactos.map(i => i.valor), [1,2,3,4,5,6,7]);
 
     let gravados;
     let callback = false;
@@ -164,5 +165,117 @@ test('Rejeita registros sem seleção ou impacto válido', async () => {
 
     assert.equal(gravou, false);
     assert.ok(avisos.includes('Selecione pelo menos um indicador.'));
-    assert.ok(avisos.includes('Informe um impacto válido para cada indicador selecionado.'));
+    assert.match(avisos.at(-1), /Impacto inválido para Moagem/);
+});
+
+test('Redução com quatro indicadores, vírgula, ponto, milhar e zero', async t => {
+    const { elementos, campos } = ambiente();
+    elementos.eDate.value = '2026-12-25';
+    elementos.eCause.value = 'Falta de vapor';
+    const indices = [0, 1, 4, 5];
+    const entradas = [' 1.120,50 ', '38,75', '12.5', '0'];
+    indices.forEach((indice, i) => {
+        campos[indice].checked = true;
+        elementos['impacto_' + indice].value = entradas[i];
+    });
+    elementos.impacto_2.value = 'ignorar';
+    IndicadoresAfetados.atualizar();
+    const salvar = t.mock.method(Banco, 'salvarVarios', async () => {});
+    const atualizar = t.mock.fn();
+    await Ocorrencias.salvar({ preventDefault() {} }, atualizar);
+    assert.equal(salvar.mock.callCount(), 1);
+    const registros = Object.values(salvar.mock.calls[0].arguments[0]);
+    assert.deepEqual(registros.map(r => r.product), indices.map(i => campos[i].value));
+    assert.deepEqual(registros.map(r => r.impact), ['1120.50', '38.75', '12.5', '0']);
+    assert.equal(atualizar.mock.calls[0].arguments[0].date, '2026-12-25');
+    const dia = Eventos.doDia(Eventos.agruparOcorrencias(registros), '2026-12-25');
+    assert.equal(dia.length, 1);
+    assert.equal(dia[0].note, elementos.eNote.value);
+    assert.equal(Eventos.totaisPorCausa(dia).find(c => c.nome === 'Falta de vapor').valor, 1);
+});
+
+test('Erro identifica o indicador e impede gravação parcial', async t => {
+    const { elementos, campos } = ambiente();
+    campos[0].checked = campos[4].checked = true;
+    IndicadoresAfetados.atualizar();
+    elementos.impacto_0.value = '25,10';
+    const salvar = t.mock.method(Banco, 'salvarVarios', async () => {});
+    const aviso = t.mock.method(Avisos, 'mostrar', () => {});
+    for (const valor of ['', '  ', '-1', '12,3,4', '1.2,3', '1e4', 'abc', '9'.repeat(400)]) {
+        elementos.impacto_4.value = valor;
+        await Ocorrencias.salvar({ preventDefault() {} }, () => {});
+        assert.match(aviso.mock.calls.at(-1).arguments[0], /Ouro/);
+        assert.equal(elementos.impacto_0.value, '25,10');
+    }
+    assert.equal(salvar.mock.callCount(), 0);
+});
+
+test('não duplica envio e distingue falha do painel após confirmação', async t => {
+    const { campos, elementos } = ambiente();
+    campos[0].checked = true;
+    elementos.impacto_0.value = '8,5';
+    const gravar = t.mock.method(Banco, 'salvarVarios', async () => {});
+    const aviso = t.mock.method(Avisos, 'mostrar', () => {});
+    const enviar = () => Ocorrencias.salvar({ preventDefault() {} }, async () => { throw Error('Painel'); });
+    await Promise.all([enviar(), enviar()]);
+    assert.equal(gravar.mock.callCount(), 1);
+    assert.match(aviso.mock.calls.at(-1).arguments[0], /salva.*Não envie novamente/);
+    assert.equal(elementos.submitEventBtn.disabled, false);
+});
+
+test('valida responsável e mantém formulário em falha de gravação', async t => {
+    const { campos, elementos } = ambiente();
+    campos[0].checked = true;
+    elementos.impacto_0.value = '8,5';
+    elementos.eOwner.value = '  ';
+    const gravar = t.mock.method(Banco, 'salvarVarios', async () => { throw Error('Offline'); });
+    const aviso = t.mock.method(Avisos, 'mostrar', () => {});
+    const enviar = () => Ocorrencias.salvar({ preventDefault() {} }, () => {});
+    await enviar();
+    assert.equal(gravar.mock.callCount(), 0);
+    elementos.eOwner.value = 'Teste';
+    await enviar();
+    assert.equal(gravar.mock.callCount(), 1);
+    assert.equal(aviso.mock.calls.at(-1).arguments[0], 'Offline');
+    assert.equal(elementos.impacto_0.value, '8,5');
+    assert.equal(elementos.submitEventBtn.disabled, false);
+});
+
+test('virada de dia dá orientação específica e calcula 30 minutos', async () => {
+    const { Util } = await import('../utils/Utils.js');
+    const evento = {owner:'Teste', note:'Troca', start:'23:40', end:'00:10', next:'no'};
+    assert.match(Ocorrencias.validarRegistro(evento), /dia seguinte/);
+    evento.next = 'yes';
+    assert.equal(Ocorrencias.validarRegistro(evento), '');
+    assert.equal(Util.duracao(evento), 30);
+});
+
+test('formulário bloqueia edições durante o envio e volta após falha', async t => {
+    const {elementos, campos} = ambiente();
+    campos[0].checked = true;
+    elementos.impacto_0.value = '1';
+    t.mock.method(Avisos, 'mostrar', () => {});
+    let falhar;
+    t.mock.method(Banco, 'salvarVarios', () => new Promise((_, reject) => { falhar = reject; }));
+    const envio = Ocorrencias.salvar({preventDefault() {}}, () => {});
+    assert.equal(elementos.eventForm.inert, true);
+    falhar(new Error('Offline'));
+    await envio;
+    assert.equal(elementos.eventForm.inert, false);
+    assert.equal(elementos.impacto_0.value, '1');
+});
+
+test('mudar dia do painel preserva data do rascunho e limpar volta ao dia selecionado', async () => {
+    const { Navegacao } = await import('../controller/Navegacao.js');
+    const { elementos } = ambiente();
+    elementos.day = {}; elementos.dayMobile = {};
+    Navegacao.dia = '2026-12-17';
+    Navegacao.aoAtualizar = () => {};
+    Ocorrencias.iniciar(() => Navegacao.dia, () => {});
+    elementos.eventForm.oninput();
+    await Navegacao.mudarData('2026-12-18');
+    assert.equal(elementos.eDate.value, '2026-12-17');
+    elementos.eventForm.reset();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    assert.equal(elementos.eDate.value, '2026-12-18');
 });

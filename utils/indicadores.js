@@ -14,7 +14,8 @@ const CORES_CAUSA = {
     'Elétrica': '#f59e0b',
     'Mecânica': '#0284c7',
     'Operacional': '#7c3aed',
-    'Falta de vapor': '#e11d48'
+    'Falta de vapor': '#e11d48',
+    'Outras': '#64748b'
 };
 
 
