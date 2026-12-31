@@ -72,6 +72,9 @@ test('inicialização, filtro, atualização remota, gráfico e navegação com 
         addEventListener() {}, setAttribute() {}, querySelectorAll() { return []; }
     });
     const elementos = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(m => [m[1], criar()]));
+    const painel = Object.fromEntries([...html.matchAll(/data-etanol="([^"]+)"/g)]
+        .map(([, etanol]) => [etanol, {...criar(), dataset: {etanol}}]));
+    let selecionado = false;
     const radios = [...html.matchAll(/name="filterCause" value="([^"]*)"/g)].map(m => ({
         ...criar(), value: m[1], checked: m[1] === ''
     }));
@@ -83,9 +86,13 @@ test('inicialização, filtro, atualização remota, gráfico e navegação com 
             return elementos.get(id);
         },
         querySelectorAll(seletor) {
+            if (seletor === '[data-etanol]') return Object.values(painel);
             return seletor === '[name="filterCause"]' ? radios : [];
         },
         querySelector(seletor) {
+            if (seletor === '#entryRows [data-prod="1"][data-k="actual"]') {
+                return { scrollIntoView() {}, focus() {}, select() { selecionado = true; } };
+            }
             if (seletor === '[name="filterCause"]:checked') return radios.find(radio => radio.checked);
             if (seletor === '[name="filterCause"][value=""]') return radios[0];
             throw new Error(`Seletor inesperado: ${seletor}`);
@@ -119,10 +126,15 @@ test('inicialização, filtro, atualização remota, gráfico e navegação com 
         assinaturas.get('.info/connected')({ val: () => true });
         assert.equal(elementos.get('syncText').textContent, 'Conectado');
         assinaturas.get(Banco.configuracao.DB_ROOT)({
-            val: () => ({ events: Object.fromEntries(registros.map(r => [r.id, r])), production: {} })
+            val: () => ({ events: Object.fromEntries(registros.map(r => [r.id, r])), production: {
+                [data]: {'Etanol Anidro Total': {target: '2250', actual: '3421'}}
+            } })
         });
 
         await Navegacao.mudarData(data);
+        assert.equal(painel.realizado.textContent, '3.421,00 m³');
+        assert.equal(painel.taxa.textContent, '152,04%');
+        assert.equal(elementos.get('etanolDias').innerHTML.match(/<tr>/g).length, 7);
         assert.equal(elementos.get('mCount').textContent, 1);
         assert.equal(elementos.get('mDuration').textContent, '22h40');
         assert.match(elementos.get('donutChart').innerHTML, />1<\/text>/);
@@ -138,6 +150,10 @@ test('inicialização, filtro, atualização remota, gráfico e navegação com 
         assert.equal(elementos.get('totalHistory').textContent, '1 ocorrência(s)');
         await Navegacao.mudarData('2026-12-12');
         assert.equal(elementos.get('mCount').textContent, 0);
+        assert.equal(painel.estado.textContent, 'Sem lançamento');
+        elementos.get('editarEtanol').onclick();
+        assert.ok(selecionado);
+        Navegacao.abrir('dashboard');
         await coluna.onclick();
         assert.equal(Navegacao.dia, data);
         assert.equal(elementos.get('mCount').textContent, 1);

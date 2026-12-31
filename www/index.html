@@ -300,6 +300,28 @@
             </div>
           </div>
         </section>
+        <article class="cartao etanol-dia" aria-labelledby="etanolTitulo">
+          <div class="etanol-top">
+            <div><h2 id="etanolTitulo">Produção Etanol Anidro</h2>
+              <time data-etanol="data"></time></div>
+            <span class="selo neutro" data-etanol="estado" role="status"></span>
+            <button type="button" class="btn btn-claro" id="editarEtanol" data-etanol="acao">Lançar realizado</button>
+          </div>
+          <dl>
+            <div><dt>Meta diária</dt><dd data-etanol="meta">—</dd></div>
+            <div><dt>Realizado no dia</dt><dd data-etanol="realizado">—</dd></div>
+            <div><dt>Desvio da meta</dt><dd data-etanol="saldo">—</dd></div>
+            <div><dt>Atingimento</dt><dd data-etanol="taxa">—</dd></div>
+          </dl>
+          <div class="etanol-trilho"><div id="etanolBar"></div></div>
+          <details>
+            <summary>Histórico diário · 7 dias até a data selecionada</summary>
+            <div class="etanol-lista"><table aria-label="Produção diária de etanol anidro">
+              <thead><tr><th>Data</th><th>Meta</th><th>Realizado</th><th>Desvio</th><th>Atingimento</th></tr></thead>
+              <tbody id="etanolDias"></tbody>
+            </table></div>
+          </details>
+        </article>
         <div class="kpis">
           <article class="cartao kpi group relative overflow-hidden shadow-sm transition-shadow">
             <div class="mb-4 flex items-center justify-between">

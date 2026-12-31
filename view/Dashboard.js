@@ -4,6 +4,8 @@ import { Tabelas } from '../service/Tabelas.js';
 import { Graficos } from '../service/Graficos.js';
 import { Eventos } from '../service/Eventos.js';
 
+import { mostrarEtanol } from './Etanol.js';
+
 export class Dashboard {
 
     static comparar(id, diferenca, formato) {
@@ -129,6 +131,7 @@ export class Dashboard {
         document.getElementById('selectedDateLabel').textContent =
             `Data selecionada: ${Util.dataBR(dia)}`;
 
+        mostrarEtanol(dados.production, dia);
         this.atualizarIndicadores(eventos, ontem, valores, todos.length);
         this.atualizarGraficos(eventos, producao, todos, dia, aoMudarData);
         this.atualizarTabelas(eventos, valores, todos);

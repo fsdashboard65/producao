@@ -12,6 +12,8 @@ import { Sidebar } from '../view/Sidebar.js';
 import { Rolagem } from '../service/rolagem.js';
 import { IndicadoresAfetados } from '../view/IndicadoresAfetados.js';
 
+import { etanol } from '../view/Etanol.js';
+
 export class App {
     static iniciar() {
         this.prepararTela();
@@ -25,6 +27,14 @@ export class App {
             if (await Navegacao.mudarData(registro.date)) Navegacao.abrir('dashboard');
         });
         Historico.iniciar();
+        document.getElementById('editarEtanol').onclick = () => {
+            Navegacao.abrir('results');
+            const indice = INDICADORES.indexOf(etanol);
+            const campo = document.querySelector(`#entryRows [data-prod="${indice}"][data-k="actual"]`);
+            campo.scrollIntoView({ block: 'center', inline: 'center' });
+            campo.focus({ preventScroll: true });
+            campo.select();
+        };
         document.getElementById('summaryRows').onclick = evento => {
             const botao = evento.target.closest('[data-motivo]');
             if (!botao) return;
